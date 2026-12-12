@@ -1,0 +1,30 @@
+export type AppRole = 'PARTICIPANT' | 'MENTOR' | 'ADMIN';
+
+export interface AuthenticatedUser {
+  id: string;
+  email: string;
+  name: string;
+  avatarUrl: string | null;
+  roles: AppRole[];
+}
+
+export interface RegistrationSummary {
+  id: string;
+  applicationStatus: 'PENDING' | 'APPROVED' | 'REJECTED';
+  currentDomainId: string | null;
+  preferences: string[];
+  createdAt: string;
+}
+
+export interface AuthContext {
+  user: AuthenticatedUser;
+  accessToken: string;
+}
+
+declare global {
+  namespace Express {
+    interface Request {
+      auth?: AuthContext;
+    }
+  }
+}
