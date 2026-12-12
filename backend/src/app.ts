@@ -10,6 +10,8 @@ import { swaggerSpec } from './config/swagger';
 import { errorHandler } from './middleware/errorHandler';
 import { authModuleRouter, frontendAuthRouter } from './modules/auth/auth.routes';
 
+import { registrationRouter } from './modules/registration/registration.routes';
+
 export function createApp(): Express {
   const app = express();
 
@@ -84,6 +86,7 @@ export function createApp(): Express {
   });
 
   app.use('/api', frontendAuthRouter);
+  app.use('/api', registrationRouter);
   app.use('/api/auth', authModuleRouter);
 
   // Unknown API routes return consistent JSON rather than falling through to HTML.
