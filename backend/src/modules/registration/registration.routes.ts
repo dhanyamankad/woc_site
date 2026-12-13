@@ -9,7 +9,11 @@ export const registrationRouter = Router();
 const domain = z.enum(['python','ai-ml','backend','system-design']);
 const schema = z.object({
   name: z.string().trim().min(1).max(120),
-  preferences: z.array(domain).length(4).refine(v => new Set(v).size === 4, 'Choose four distinct preferences.')
+  academicYear: z.enum(['FIRST','SECOND','THIRD','FINAL','MASTERS']),
+  preferences: z.array(domain).min(3).max(4)
+}).superRefine((v,ctx) => {
+  const expected = v.academicYear === 'FIRST' ? 4 : 3;
+  if(v.preferences.length !== expected || new Set(v.preferences).size !== expected || (v.academicYear !== 'FIRST' && v.preferences.includes('python'))) ctx.addIssue({code:'custom',path:['preferences'],message:`Choose ${expected} distinct eligible tracks.`});
 });
 
 registrationRouter.get('/registration/status', async (_req: Request, res: Response, next: NextFunction) => {
@@ -29,13 +33,13 @@ registrationRouter.post('/register', (req: Request, _res: Response, next: NextFu
   next();
 }, authenticate, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const {name,preferences} = schema.parse(req.body);
+    const {name,preferences,academicYear} = schema.parse(req.body);
     const user = req.auth!.user;
     if (!/^[^@]+@dau\.ac\.in$/i.test(user.email)) {
       throw new AppError('Only DAU accounts are accepted.',403,'EMAIL_DOMAIN_NOT_ALLOWED');
     }
     const {data,error} = await supabaseAdmin.rpc('register_woc',{
-      p_user_id:user.id,p_full_name:name,p_preferences:preferences
+      p_user_id:user.id,p_full_name:name,p_preferences:preferences,p_academic_year:academicYear
     });
     if(error) {
       if(error.code==='23505') throw new AppError('You are already registered.',409,'ALREADY_REGISTERED');
