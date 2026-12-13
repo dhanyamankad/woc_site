@@ -9,6 +9,7 @@ export interface AuthenticatedUser {
 }
 
 export interface RegistrationSummary {
+  fullName: string;
   id: string;
   applicationStatus: 'PENDING' | 'APPROVED' | 'REJECTED';
   currentDomainId: string | null;
