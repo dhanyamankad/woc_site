@@ -130,7 +130,7 @@ export function createApp(): Express {
   });
 
   // Version-controlled UI modules overlay the stable scene entry point.
-  const uiDir = path.resolve(process.cwd(), '../frontend');
+  const uiDir = path.resolve(process.cwd(), process.env.FRONTEND_UI_PATH || '../frontend');
   app.get('/ui/vault.css', (_req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(uiDir, 'vault.css')); });
   app.get('/ui/vault.js', (_req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(uiDir, 'vault.js')); });
   app.get('/ui/loading.css', (_req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(uiDir, 'loading.css')); });
