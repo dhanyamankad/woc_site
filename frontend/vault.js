@@ -56,6 +56,35 @@
       }finally{observe();}
     }
     enhance();
+    const archive=document.createElement('section');archive.className='vault-archive';archive.hidden=true;
+    const heading=page.querySelector('.vault-heading');(heading||weeks).after(archive);
+    let currentTrack=null, archiveToken=0, account=null, signed=false;
+    const native=window.fetch;
+    function resetArchive(){archiveToken++;archive.hidden=true;archive.replaceChildren();currentTrack=null;}
+    function make(tag,text){const e=document.createElement(tag);if(text!=null)e.textContent=text;return e;}
+    function renderArchive(data){
+      archive.replaceChildren();
+      archive.hidden=!data.open;
+      if(!data.open)return;
+      archive.append(make('h2','The Winter Archive'),make('p','Explore the published weekly resources from all four tracks.'));
+      const tabs=make('div');tabs.className='vault-archive-tabs';tabs.setAttribute('aria-label','Archive tracks');
+      const list=make('div');list.className='vault-archive-list';archive.append(tabs,list);
+      const tracks=data.tracks||[];
+      function select(t){currentTrack=t.id;for(const b of tabs.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.track===t.id));list.replaceChildren();
+        list.append(make('h3',t.name));
+        if(!t.weeks.length){list.append(make('p','No published resources yet.'));return;}
+        for(const week of t.weeks){let u;try{u=new URL(week.url);if(!['https:','http:'].includes(u.protocol))continue;}catch{continue;}
+          const a=make('a','Week '+week.week+' · Access Weekly Resources ↗');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';list.append(a);}
+      }
+      for(const t of tracks){const b=make('button',t.name);b.type='button';b.dataset.track=t.id;b.onclick=()=>select(t);tabs.append(b);}
+      const selected=tracks.find(t=>t.id===currentTrack)||tracks[0];if(selected)select(selected);
+    }
+    async function loadArchive(){if(!signed)return;const token=++archiveToken;try{const res=await native.call(window,'/api/learning/archive',{cache:'no-store'});if(token!==archiveToken)return;if(!res.ok){resetArchive();return;}const data=await res.json();if(token===archiveToken)renderArchive(data);}catch{if(token===archiveToken)resetArchive();}}
+    function user(u){const id=u?.id||null;if(id!==account)resetArchive();account=id;signed=!!id;if(signed)loadArchive();}
+    window.fetch=async function(input,init){const res=await native.call(this,input,init);try{const u=new URL(typeof input==='string'||input instanceof URL?input:input.url,location.href);if(u.origin===location.origin){if(u.pathname==='/api/logout'){user(null);}else if(['/api/session','/api/login','/api/auth/refresh'].includes(u.pathname)){if(res.ok)res.clone().json().then(d=>user(d.user)).catch(()=>{});else if(res.status===401||res.status===403)user(null);}else if(u.pathname==='/api/learning'&&res.ok)loadArchive();}}catch{}return res;};
+    native.call(window,'/api/session',{cache:'no-store'}).then(res=>res.ok?res.json():null).then(d=>user(d?.user)).catch(()=>{});
+    document.getElementById('vaultOpen')?.addEventListener('click',loadArchive);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden&&signed)loadArchive();});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
   else init();
