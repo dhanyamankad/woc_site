@@ -1,0 +1,36 @@
+/* Lantern Library / shared MSTC field guide. Loaded after legacy scene CSS. */
+#newWorld #vaultPage{max-width:1440px;padding:24px clamp(18px,4vw,64px) 48px;background:linear-gradient(90deg,#061d1bea 0%,#092923b8 65%,#09292340 100%);min-height:100dvh;color:#fff8e9}
+#newWorld #vaultPage .lodge-header{background:transparent!important;padding:0 0 18px!important;border-bottom:1px solid #d9bd705e}
+#newWorld #vaultPage .vault-heading{max-width:none;padding:34px 0 24px;text-shadow:0 2px 16px #071913}
+#newWorld #vaultPage .vault-heading h1{font-size:clamp(2.6rem,5vw,5rem)!important;letter-spacing:-.055em}
+#newWorld #vaultPage .library-caption{color:#ffd17b}
+#newWorld #vaultPage .vault-progress{max-width:none;display:grid;grid-template-columns:auto 1fr auto;gap:18px;background:#092820db;border:1px solid #6be2c254;border-top:2px solid #78e6cf;padding:17px 22px;margin-top:24px}
+#newWorld #vaultPage .vault-layout{max-width:none;display:grid;grid-template-columns:minmax(230px,.8fr) minmax(0,2.1fr);gap:clamp(20px,3vw,42px);align-items:start}
+#newWorld #vaultPage aside,#newWorld #vaultPage article{border:0;border-radius:0;box-shadow:none;min-width:0;background:transparent;padding:0}
+#newWorld #vaultPage aside{border-top:2px solid #ffd17b;padding-top:18px;background:linear-gradient(180deg,#09251fdf,#09251f80);padding-inline:18px;padding-bottom:20px}
+#newWorld #vaultPage article{border-top:2px solid #e3445b;background:linear-gradient(155deg,#10382feb,#0a2821d9);padding:clamp(20px,3vw,40px)}
+#newWorld #vaultPage aside h2{font-size:1.45rem;margin:8px 0 20px}
+#newWorld #vaultPage article h2{font-size:clamp(1.7rem,3vw,2.8rem);letter-spacing:-.04em;line-height:1.1;margin:12px 0 16px}
+#newWorld #vaultPage #vaultDescription{font-size:1rem;line-height:1.75;max-width:75ch;color:#e0ebe2;white-space:pre-wrap}
+#newWorld #vaultPage #vaultWeeks{display:grid;grid-template-columns:1fr;gap:0;border-left:1px solid #8bb9a977;margin:18px 0 0 9px;padding:0}
+#newWorld #vaultPage #vaultWeeks button{position:relative;display:grid;grid-template-columns:32px 1fr;gap:10px;align-items:center;text-align:left;background:none;border:0;border-bottom:1px solid #8bb9a92b;border-radius:0;padding:15px 10px 15px 19px;min-height:65px}
+#newWorld #vaultPage #vaultWeeks button:before{content:'';position:absolute;left:-5px;top:50%;width:9px;height:9px;border-radius:50%;background:#557b70;border:1px solid #a1c8b7;transform:translateY(-50%)}
+#newWorld #vaultPage #vaultWeeks button[aria-current=true]{background:linear-gradient(90deg,#a887352e,transparent);box-shadow:inset 2px 0 #ffd17b}
+#newWorld #vaultPage #vaultWeeks button[aria-current=true]:before{background:#ffd17b;box-shadow:0 0 12px #ffd17b}
+#newWorld #vaultPage #vaultWeeks button.is-complete:before{background:#6be2c2;border-color:#6be2c2}
+#newWorld #vaultPage .week-number{font-size:1.1rem;color:#ffd17b;font-weight:800;font-variant-numeric:tabular-nums}
+#newWorld #vaultPage #vaultWeeks small{font-size:.7rem;text-transform:uppercase;letter-spacing:.07em}
+#newWorld #vaultPage #vaultNotice{display:block;color:#ffd17b;font-weight:700;font-size:.85rem;margin:12px 0}
+#newWorld #vaultPage #vaultResources{display:block;margin-top:25px}
+#newWorld #vaultPage .vault-resource{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:15px;align-items:center;background:transparent;border:0;border-bottom:1px solid #83b8a844;border-radius:0;padding:16px 0;color:#fff8e9;transform:none}
+#newWorld #vaultPage .vault-resource:hover{background:#65c3a311;transform:none}
+#newWorld #vaultPage .vault-resource b{min-width:0;font-size:.66rem;color:#ffd17b;letter-spacing:.03em}
+#newWorld #vaultPage .vault-resource em{color:#ffd17b;font-size:1.1rem}
+#newWorld #vaultPage .vault-resource span{font-size:1rem;font-weight:650}
+#newWorld #vaultPage .vault-group-title{margin:28px 0 8px;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.15em;color:#ffd17b}
+#newWorld #vaultPage .vault-resource-count{font-size:.75rem;color:#b4d4c4;margin-left:10px;letter-spacing:normal;text-transform:none}
+#newWorld #vaultPage .vault-empty{border-left:2px solid #ffd17b;padding:12px 16px;color:#c2d5ce;font-size:.9rem}
+#newWorld #vaultPage .vault-status-line{font-size:.75rem;font-weight:700;color:#8ee8cc;letter-spacing:.08em;margin-top:24px}
+#newWorld #vaultPage .trail-segments span.done{background:linear-gradient(90deg,#43bfae,#a1efd9);box-shadow:0 0 9px #67dbc044;border-color:#8ee8cc}
+@media(max-width:760px){#newWorld #vaultPage .vault-layout{grid-template-columns:1fr}#newWorld #vaultPage .vault-progress{grid-template-columns:1fr;gap:10px}#newWorld #vaultPage .vault-heading{padding-top:23vh}#newWorld #vaultPage article{padding:20px}#newWorld #vaultPage aside{padding-inline:12px}#newWorld #vaultPage #vaultWeeks button{min-height:52px}}
+@media(prefers-reduced-motion:reduce){#newWorld #vaultPage *{transition:none!important}}
