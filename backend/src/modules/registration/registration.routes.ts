@@ -47,3 +47,21 @@ registrationRouter.post('/register', (req: Request, _res: Response, next: NextFu
     res.status(201).json({registration:{...data,fullName:name}});
   } catch(err) { next(err); }
 });
+
+registrationRouter.get('/learning', authenticate, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    res.set('Cache-Control','no-store');
+    const {data:event,error:ee}=await supabaseAdmin.from('events').select('id').eq('active',true).maybeSingle();
+    if(ee) throw new AppError('Learning unavailable.',503,'LEARNING_UNAVAILABLE');
+    if(!event){res.json({assigned:false,checkpoints:[]});return;}
+    const {data:p,error:pe}=await supabaseAdmin.from('participants').select('id,current_domain_id,application_status').eq('event_id',event.id).eq('user_id',req.auth!.user.id).maybeSingle();
+    if(pe) throw new AppError('Learning unavailable.',503,'LEARNING_UNAVAILABLE');
+    if(!p || p.application_status!=='APPROVED' || !p.current_domain_id){res.json({assigned:false,checkpoints:[]});return;}
+    const {data:rows,error:ce}=await supabaseAdmin.from('checkpoints').select('id,week,title,description,due_at,checkpoint_resources(id,title,kind,url,position)').eq('domain_id',p.current_domain_id).eq('published',true).order('week');
+    if(ce) throw new AppError('Learning unavailable.',503,'LEARNING_UNAVAILABLE');
+    const {data:progress,error:pr}=await supabaseAdmin.from('checkpoint_progress').select('checkpoint_id').eq('participant_id',p.id).eq('domain_id',p.current_domain_id);
+    if(pr) throw new AppError('Progress unavailable.',503,'LEARNING_UNAVAILABLE');
+    const done=new Set((progress??[]).map(x=>x.checkpoint_id));
+    res.json({assigned:true,checkpoints:(rows??[]).map(x=>({...x,completed:done.has(x.id)}))});
+  } catch(err){next(err);}
+});
