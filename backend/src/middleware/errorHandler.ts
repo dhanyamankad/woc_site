@@ -13,6 +13,12 @@ export function errorHandler(
   res: Response,
   _next: NextFunction
 ): void {
+  if(res.headersSent){_next(err);return;}
+  const parserError=err as {type?:string};
+  if(parserError?.type==='entity.parse.failed'||parserError?.type==='entity.too.large'){
+    const large=parserError.type==='entity.too.large';
+    res.status(large?413:400).json({error:large?'Request too large.':'Malformed request body.',code:large?'PAYLOAD_TOO_LARGE':'INVALID_JSON'});return;
+  }
   if (err instanceof ZodError) {
     res.status(400).json({
       error: err.issues[0]?.message ?? 'Invalid request payload.',
@@ -42,7 +48,7 @@ export function errorHandler(
         : 'Unknown error';
 
   if (env.nodeEnv !== 'test') {
-    console.error('[UnhandledError]', err);
+    console.error('[UnhandledError]', err instanceof Error ? err.name : 'UnknownError');
   }
 
   res.status(500).json({
