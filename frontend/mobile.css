@@ -1,0 +1,65 @@
+/* Responsive layout overrides loaded after the original world and UI modules. */
+#newWorld .arrival-progress,#newWorld #trailBar,#newWorld .vault-progress{display:none!important}
+body.no3d>canvas{display:none!important}
+body.no3d .shade{background:radial-gradient(ellipse at 70% 15%,#3c567c 0%,transparent 46%),linear-gradient(145deg,#22204b,#0b283a 68%,#173e39)}
+#newWorld.lodge-fallback #missionCanvas{display:none}
+#newWorld.lodge-fallback{background:radial-gradient(ellipse at 75% 15%,#465977,#102b3a 55%,#071e20)}
+#newWorld .evaluation-card-action{pointer-events:auto}
+@media(max-width:900px) and (pointer:coarse),(max-width:760px){
+ html{scroll-padding-top:68px;overflow-x:clip}
+ body{overflow-x:clip}
+ body>header{padding:10px 4vw;min-height:60px;gap:8px;background:#101d36eb}
+ body>header img{width:90px;max-width:25vw}
+ body>header .tools{flex-wrap:wrap;justify-content:flex-end;gap:4px}
+ body>header a{min-height:40px;display:flex;align-items:center;font-size:10px;padding:7px 9px;letter-spacing:0}
+ body>main .chapter{min-height:120svh}
+ body>main .chapter:first-child{min-height:155svh}
+ body>main .stage{min-height:100svh;padding:72px 6vw max(38px,env(safe-area-inset-bottom));align-items:flex-end}
+ body>main .copy{width:100%;max-width:100%;padding:18px 16px;background:linear-gradient(0deg,#111a35f5,#111a35de 75%,#111a3599);border-radius:8px;border-left:2px solid #a8f3dc}
+ body>main .welcome h1{font-size:clamp(42px,11vw,70px)}
+ body>main .track h2{font-size:clamp(32px,9vw,55px)}
+ body>main .copy p:not(.eyebrow){font-size:14px;line-height:1.5}
+ body>main .tags{gap:5px;margin-bottom:12px}
+ body>main .tag{padding:6px 8px}
+ body>main .register{min-height:100svh}
+ body>main .register .stage{padding:84px 4vw 35px;align-items:center}
+ body>main .reg-panel{width:100%;max-width:560px;padding:20px 16px;backdrop-filter:none}
+ .reg-panel input,.reg-panel select{font-size:16px;min-height:48px}
+ #googleButton{max-width:100%;min-width:0;overflow:hidden}
+ .reg-panel .identity{flex-wrap:wrap}
+ body>nav.progress{right:0;top:35%;gap:0;transform:none}
+ body>nav.progress a{display:grid;place-items:center;width:22px;height:27px;border:0;background:transparent;box-shadow:none}
+ body>nav.progress a:after{content:'';width:6px;height:6px;background:#102747;border:1px solid #fff;border-radius:50%}
+ body>nav.progress a[aria-current=true]:after{background:#a6f9dd;box-shadow:0 0 8px #a6f9dd}
+ #newWorld{overflow-x:hidden;scroll-padding-top:78px;overscroll-behavior-y:contain}
+ #worldHub .lodge-header,#vaultPage .lodge-header{position:sticky!important;top:0!important;padding:10px 4vw!important;background:#0b2925f5!important;gap:8px;z-index:10;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}
+ #newWorld .lodge-brand{display:flex;align-items:center;gap:6px;min-width:0}
+ #newWorld .lodge-brand img{width:74px;max-width:22vw}
+ #newWorld .lodge-brand span{display:none}
+ #newWorld .world-actions{gap:5px;flex-wrap:nowrap!important}
+ #newWorld .world-actions button,#vaultBack{font-size:11px!important;min-height:44px;padding:8px}
+ #worldHub .private-stop,#worldHub .private-stop:first-of-type{min-height:100svh;align-items:flex-end;padding:clamp(155px,32svh,270px) 4vw 108px;scroll-margin-top:0}
+ #newWorld .private-copy{width:100%;max-width:100%;min-width:0;padding:20px 16px;background:linear-gradient(0deg,#071e20fa,#0b2424ed 85%,#0b2424bd);border-radius:5px}
+ #newWorld .private-copy h1,#newWorld .private-copy h2{font-size:clamp(28px,8vw,50px)!important;line-height:1.08;margin:12px 0!important}
+ #newWorld .private-copy p{max-width:100%;overflow-wrap:anywhere}
+ #newWorld .private-nav{position:fixed!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px!important;left:0;right:0;top:auto;bottom:0;padding:7px 5px max(7px,env(safe-area-inset-bottom));background:#0b2925fa;z-index:20}
+ #newWorld .private-nav button{font-size:10px!important;min-height:44px;display:grid;place-content:center;text-align:center;padding:4px 1px;min-width:0;gap:2px}
+ #newWorld .private-nav span{margin:0;overflow-wrap:anywhere}
+ #newWorld .private-nav button[aria-current=true]{border-right:0!important;border-top:2px solid #ffd17b!important}
+ #newWorld .world-dispatch-button{bottom:calc(70px + env(safe-area-inset-bottom));left:8px;z-index:21}
+ #newWorld .world-dispatch-feedback{bottom:calc(124px + env(safe-area-inset-bottom))}
+ #newWorld #vaultPage{padding:0 4vw 90px;max-width:100%;background:linear-gradient(180deg,#082724a0,#082724f5 34%)}
+ #newWorld #vaultPage .vault-heading{padding-top:clamp(90px,18svh,180px)}
+ #newWorld #vaultPage .vault-heading h1{font-size:clamp(29px,8vw,48px)!important}
+ #newWorld #vaultPage .vault-layout{grid-template-columns:minmax(0,1fr);max-width:100%;gap:16px}
+ #newWorld #vaultPage .vault-weekly-link{padding:15px 12px;grid-template-columns:24px minmax(0,1fr) auto}
+ #newWorld .eval-actions{grid-template-columns:1fr}
+ #newWorld .eval-actions button,#newWorld #vaultOpen,#newWorld #worldRefresh,#newWorld .dispatch-link{min-height:44px}
+ #newWorld .world-live-panel,#newWorld .world-live-card{max-width:100%;overflow-wrap:anywhere}
+ body.no3d>main .chapter,body.no3d>main .chapter:first-child{min-height:auto}
+ body.no3d>main .stage{position:relative;min-height:85svh}
+ #newWorld.lodge-fallback #worldHub .private-stop{padding-top:80px;min-height:80svh}
+ .evaluation-dialog input{font-size:16px}
+}
+@media(max-width:360px){#newWorld .private-nav button{font-size:9px!important}body>main .copy{padding:12px}#newWorld .private-copy{padding:14px 11px}}
+@media(prefers-reduced-motion:reduce){#newWorld *,body>main *{scroll-behavior:auto!important}}
