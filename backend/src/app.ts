@@ -12,6 +12,7 @@ import { swaggerSpec } from './config/swagger';
 import { errorHandler } from './middleware/errorHandler';
 import { authModuleRouter, frontendAuthRouter } from './modules/auth/auth.routes';
 
+import { workspaceRouter } from './modules/admin/workspaces.routes';
 import { adminRouter, requireAdmin } from './modules/admin/admin.routes';
 import { authenticate } from './middleware/authenticate';
 import { registrationRouter } from './modules/registration/registration.routes';
@@ -100,6 +101,7 @@ export function createApp(): Express {
   app.use('/api/auth', authModuleRouter);
 
   app.use('/api/admin', adminRouter);
+  app.use('/api/admin', workspaceRouter);
 
   // Unknown API routes return consistent JSON rather than falling through to HTML.
   app.use('/api', (_req: Request, res: Response) => {
@@ -120,7 +122,7 @@ export function createApp(): Express {
     res.set('Cache-Control', 'no-store');
     res.sendFile(path.join(uiDir, 'admin-entry.js'));
   });
-  for (const file of ['admin.css', 'admin.js', 'admin-data.js', 'admin-participant.js', 'admin-allocation.js']) {
+  for (const file of ['admin.css', 'admin.js', 'admin-data.js', 'admin-participant.js', 'admin-allocation.js', 'admin-workspaces.js']) {
     app.get('/ui/' + file, authenticate, requireAdmin, (_req, res) => {
       res.set('Cache-Control', 'no-store');
       res.sendFile(path.join(uiDir, file));
