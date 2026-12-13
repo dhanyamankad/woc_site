@@ -10,6 +10,7 @@ export interface AuthenticatedUser {
 
 export interface RegistrationSummary {
   fullName: string;
+  academicYear?: 'FIRST' | 'SECOND' | 'THIRD' | 'FINAL' | 'MASTERS' | null;
   id: string;
   applicationStatus: 'PENDING' | 'APPROVED' | 'REJECTED';
   currentDomainId: string | null;
