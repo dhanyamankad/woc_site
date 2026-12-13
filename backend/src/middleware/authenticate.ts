@@ -21,6 +21,8 @@ function extractRefreshToken(req: Request): string | undefined {
 }
 
 export async function authenticate(req: Request, res: Response, next: NextFunction): Promise<void> {
+  // The global admin guard and route guards share this verified request context.
+  if (req.auth) { next(); return; }
   try {
     const accessToken = extractAccessToken(req);
     const refreshToken = extractRefreshToken(req);
@@ -29,7 +31,7 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
       throw new AppError('Authentication required.', 401, 'UNAUTHENTICATED');
     }
 
-    const result = await authService.getSessionFromTokens(accessToken, refreshToken);
+    const result = await authService.getSessionFromTokens(accessToken, refreshToken, false);
     if (!result.user) {
       clearSessionCookies(res);
       throw new AppError('Invalid or expired session.', 401, 'INVALID_SESSION');
