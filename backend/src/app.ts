@@ -120,7 +120,7 @@ export function createApp(): Express {
     res.set('Cache-Control', 'no-store');
     res.sendFile(path.join(uiDir, 'admin-entry.js'));
   });
-  for (const file of ['admin.css', 'admin.js', 'admin-data.js', 'admin-participant.js']) {
+  for (const file of ['admin.css', 'admin.js', 'admin-data.js', 'admin-participant.js', 'admin-allocation.js']) {
     app.get('/ui/' + file, authenticate, requireAdmin, (_req, res) => {
       res.set('Cache-Control', 'no-store');
       res.sendFile(path.join(uiDir, file));
