@@ -20,3 +20,38 @@
 .participant-drawer header{position:sticky;top:-28px;background:#0b2925;z-index:2;padding:14px 0;border-bottom:1px solid #527a6a55}
 .workspace-section .workspace-fields{margin-bottom:10px}
 .workspace-section .workspace-form{border-radius:5px}
+
+.hq-menu-toggle,.hq-menu-backdrop{display:none}
+@media(max-width:850px){
+ #hq{display:block;min-width:0;overflow-x:clip}
+ #hq>main{padding:16px 12px;min-width:0}
+ #hq>main>header{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px}
+ #hq>main>header .identity{grid-column:1/-1;text-align:left;font-size:12px}
+ .hq-menu-toggle{display:block;background:#10332c;color:#ffd17b;border:1px solid #b69e60;border-radius:5px;min-height:44px;padding:10px}
+ #hq .sidebar{position:fixed;inset:0 auto 0 0;width:min(300px,85vw);height:100dvh;z-index:51;transform:translateX(-105%);visibility:hidden;transition:transform .2s,visibility .2s;padding:20px 16px;overscroll-behavior:contain}
+ #hq .sidebar.mobile-open{transform:none;visibility:visible}
+ #hq .sidebar nav{grid-template-columns:1fr}
+ #hq .sidebar nav a{min-height:44px}
+ .hq-menu-backdrop.mobile-open{display:block;position:fixed;inset:0;z-index:50;border:0;background:#031513bb}
+ #hq .hero{grid-template-columns:1fr;padding:18px;gap:12px}
+ #hq .hero h2{font-size:clamp(28px,8vw,45px)}
+ #hq #village{height:180px}
+ #hq .tracks{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #hq .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #hq .metric{padding:14px 10px}
+ #hq .metric strong{font-size:28px}
+ #hq .analytics{grid-template-columns:minmax(0,1fr)}
+ #hq .data-toolbar{gap:8px}
+ #hq .data-toolbar>*{max-width:100%;min-width:0}
+ #hq .data-toolbar input,#hq .data-toolbar select{flex:1 1 140px;min-height:44px}
+ #hq button,#hq select,#hq input{min-height:44px}
+ #hq input:not([type=checkbox]),#hq select,#hq textarea,.participant-drawer input:not([type=checkbox]),.participant-drawer select,.participant-drawer textarea{font-size:16px;max-width:100%}
+ #hq .workspace-fields,#hq .capacity-grid{grid-template-columns:minmax(0,1fr)}
+ #hq .workspace-form{padding:12px}
+ #hq .table-scroll{max-width:100%;overflow:auto;overscroll-behavior:contain}
+ #hq .workspace-section{min-width:0;overflow-wrap:anywhere}
+ .participant-drawer{width:100vw;max-width:100vw;padding:16px}
+ .participant-drawer header{top:-16px;gap:8px}
+ .participant-drawer button{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){#hq .sidebar{transition:none}}
