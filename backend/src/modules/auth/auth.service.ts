@@ -98,7 +98,7 @@ async function syncProfileAndLoadContext(supabaseUser: User): Promise<{
   // Load any existing registration for the active event (or latest event).
   const { data: participantRow, error: participantErr } = await supabaseAdmin
     .from('participants')
-    .select('id, full_name, academic_year, application_status, current_domain_id, created_at')
+    .select('id, full_name, academic_year, archived_at, application_status, current_domain_id, created_at')
     .eq('user_id', supabaseUser.id)
     .order('created_at', { ascending: false })
     .limit(1)
@@ -139,8 +139,8 @@ async function syncProfileAndLoadContext(supabaseUser: User): Promise<{
       id: participantRow.id,
       fullName: participantRow.full_name,
       academicYear: participantRow.academic_year,
-      applicationStatus: participantRow.application_status,
-      currentDomainId: participantRow.current_domain_id,
+      applicationStatus: participantRow.archived_at ? 'REJECTED' : participantRow.application_status,
+      currentDomainId: participantRow.archived_at ? null : participantRow.current_domain_id,
       preferences,
       createdAt: participantRow.created_at
     };
