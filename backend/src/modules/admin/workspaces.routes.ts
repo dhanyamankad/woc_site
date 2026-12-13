@@ -46,7 +46,7 @@ workspaceRouter.post('/workspace/evaluation',wrap(async(req,res)=>{
  const v=z.object({domain_id:id,stage:z.enum(['MID','FINAL']),instructions:long,opens_at:date,closes_at:date,published:z.boolean()}).strict().parse(req.body);const d=await track(v.domain_id);check(await db.from('evaluation_windows').upsert(v,{onConflict:'domain_id,stage'}));await log(req,d.event_id,'EVALUATION_SAVED',{domainId:d.id,stage:v.stage});res.json({ok:true});
 }));
 workspaceRouter.get('/workspace/submissions',wrap(async(req,res)=>{
- const e=await event();const r=await db.from('evaluation_submissions').select('*,participants!inner(full_name,event_id),evaluation_windows(stage),domains: evaluation_windows(domain_id)').eq('participants.event_id',e.id).order('submitted_at',{ascending:false}).limit(1000);check(r);res.json({submissions:r.data});
+ const e=await event();const r=await db.from('evaluation_submissions').select('*,participants!inner(full_name,event_id),evaluation_windows(stage)').eq('participants.event_id',e.id).order('submitted_at',{ascending:false}).limit(1000);check(r);res.json({submissions:r.data});
 }));
 workspaceRouter.post('/workspace/remark',wrap(async(req,res)=>{
  const v=z.object({id,private_remark:long}).strict().parse(req.body);const e=await event();const r=await db.from('evaluation_submissions').select('id,participants!inner(event_id)').eq('id',v.id).eq('participants.event_id',e.id).single();check(r);check(await db.from('evaluation_submissions').update({private_remark:v.private_remark}).eq('id',v.id));await log(req,e.id,'EVALUATION_REMARK_SAVED',{id:v.id});res.json({ok:true});
