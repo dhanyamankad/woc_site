@@ -12,6 +12,15 @@ const schema = z.object({
   preferences: z.array(domain).length(4).refine(v => new Set(v).size === 4, 'Choose four distinct preferences.')
 });
 
+registrationRouter.get('/registration/status', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const {data,error} = await supabaseAdmin.from('events').select('registration_open').eq('active',true).maybeSingle();
+    if(error) throw new AppError('Unable to check registration status.',503,'REGISTRATION_STATUS_UNAVAILABLE');
+    res.set('Cache-Control','no-store');
+    res.json({open:data?.registration_open === true});
+  } catch(err) { next(err); }
+});
+
 registrationRouter.post('/register', (req: Request, _res: Response, next: NextFunction) => {
   if (req.get('origin') !== new URL(env.appOrigin).origin || !req.is('application/json')) {
     next(new AppError('Invalid request origin or content type.', 403, 'INVALID_ORIGIN'));
