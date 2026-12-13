@@ -61,17 +61,15 @@ registrationRouter.get('/learning', authenticate, async (req: Request, res: Resp
     const {data:p,error:pe}=await supabaseAdmin.from('participants').select('id,current_domain_id,application_status,archived_at').eq('event_id',event.id).eq('user_id',req.auth!.user.id).maybeSingle();
     if(pe) throw new AppError('Learning unavailable.',503,'LEARNING_UNAVAILABLE');
     if(!p || p.archived_at || p.application_status!=='APPROVED' || !p.current_domain_id){res.json({assigned:false,checkpoints:[]});return;}
-    const {data:rows,error:ce}=await supabaseAdmin.from('checkpoints').select('id,week,title,description,due_at,checkpoint_resources(id,title,kind,url,position)').eq('domain_id',p.current_domain_id).eq('published',true).order('week');
+    const {data:rows,error:ce}=await supabaseAdmin.from('checkpoints').select('id,week,resource_url').eq('domain_id',p.current_domain_id).eq('published',true).order('week');
     if(ce) throw new AppError('Learning unavailable.',503,'LEARNING_UNAVAILABLE');
     const {data:progress,error:pr}=await supabaseAdmin.from('checkpoint_progress').select('checkpoint_id').eq('participant_id',p.id).eq('domain_id',p.current_domain_id);
     if(pr) throw new AppError('Progress unavailable.',503,'LEARNING_UNAVAILABLE');
     const done=new Set((progress??[]).map(x=>x.checkpoint_id));
-    res.json({assigned:true,checkpoints:(rows??[]).map(x=>({...x,completed:done.has(x.id)}))});
+    res.json({assigned:true,checkpoints:(rows??[]).map(x=>({id:x.id,week:x.week,title:'Week '+x.week,description:'',due_at:null,resource_url:x.resource_url,checkpoint_resources:x.resource_url?[{id:x.id,title:'Access Weekly Resources',kind:'LINK',url:x.resource_url,position:0}]:[],completed:done.has(x.id)}))});
   } catch(err){next(err);}
 });
 
-const checkpointInput=z.object({domainId:z.string().uuid(),week:z.number().int().positive(),title:z.string().trim().min(1).max(200),description:z.string().max(20000).default(''),published:z.boolean().default(false),dueAt:z.string().datetime({offset:true}).nullable().default(null)});
-const resourceInput=z.object({checkpointId:z.string().uuid(),title:z.string().trim().min(1).max(200),kind:z.enum(['PDF','VIDEO','LINK','TASK']),url:z.string().url().refine(v=>v.startsWith('https://')),position:z.number().int().nonnegative().default(0)});
 const completionInput=z.object({participantId:z.string().uuid(),checkpointId:z.string().uuid(),completed:z.boolean()});
 function requireLearningAdmin(req:Request,_res:Response,next:NextFunction){
   if(!req.auth?.user.roles.includes('ADMIN')){next(new AppError('Administrator access required.',403,'FORBIDDEN'));return;}
@@ -83,22 +81,6 @@ registrationRouter.get('/admin/learning',authenticate,requireLearningAdmin,async
     const {data,error}=await supabaseAdmin.from('domains').select('id,name,slug,event_id,checkpoints(id,week,title,description,published,due_at,checkpoint_resources(id,title,kind,url,position))');
     if(error)throw new AppError('Unable to load learning administration.',500,'LEARNING_ADMIN_FAILED');
     res.set('Cache-Control','no-store').json({domains:data??[]});
-  }catch(err){next(err);}
-});
-registrationRouter.post('/admin/learning/checkpoints',authenticate,requireLearningAdmin,async(req:Request,res:Response,next:NextFunction)=>{
-  try{
-    const v=checkpointInput.parse(req.body);
-    const {data,error}=await supabaseAdmin.from('checkpoints').upsert({domain_id:v.domainId,week:v.week,title:v.title,description:v.description,published:v.published,due_at:v.dueAt},{onConflict:'domain_id,week'}).select().single();
-    if(error)throw new AppError('Unable to save checkpoint.',500,'LEARNING_ADMIN_FAILED');
-    res.json({checkpoint:data});
-  }catch(err){next(err);}
-});
-registrationRouter.post('/admin/learning/resources',authenticate,requireLearningAdmin,async(req:Request,res:Response,next:NextFunction)=>{
-  try{
-    const v=resourceInput.parse(req.body);
-    const {data,error}=await supabaseAdmin.from('checkpoint_resources').insert({checkpoint_id:v.checkpointId,title:v.title,kind:v.kind,url:v.url,position:v.position}).select().single();
-    if(error)throw new AppError('Unable to save resource.',500,'LEARNING_ADMIN_FAILED');
-    res.status(201).json({resource:data});
   }catch(err){next(err);}
 });
 registrationRouter.post('/admin/learning/progress',authenticate,requireLearningAdmin,async(req:Request,res:Response,next:NextFunction)=>{
