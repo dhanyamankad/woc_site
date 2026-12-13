@@ -20,12 +20,23 @@ describe('loadConfig', () => {
     expect(config.cookieSecure).toBe(false);
   });
 
-  it('defaults cookieSecure to true in production unless explicitly overridden', () => {
-    const config = loadConfig({
-      NODE_ENV: 'production'
-    } as NodeJS.ProcessEnv);
-
-    expect(config.cookieSecure).toBe(true);
+  const production = {
+    NODE_ENV:'production',
+    APP_ORIGIN:'https://woc.example.test',
+    SUPABASE_URL:'https://example.supabase.co',
+    SUPABASE_ANON_KEY:'test-anon',
+    SUPABASE_SERVICE_ROLE_KEY:'test-service-role',
+    GOOGLE_CLIENT_ID:'test.apps.googleusercontent.com'
+  };
+  it('defaults cookieSecure to true in production',()=>{
+    expect(loadConfig(production).cookieSecure).toBe(true);
+  });
+  it('rejects insecure production origins and cookies',()=>{
+    expect(()=>loadConfig({...production,APP_ORIGIN:'http://woc.example.test'})).toThrow('HTTPS');
+    expect(()=>loadConfig({...production,COOKIE_SECURE:'false'})).toThrow('secure');
+  });
+  it('rejects missing production credentials',()=>{
+    expect(()=>loadConfig({...production,SUPABASE_SERVICE_ROLE_KEY:'placeholder-service-role-key'})).toThrow('credentials');
   });
 
   it('normalizes SUPABASE_URL to origin and flags if a path was present', () => {
