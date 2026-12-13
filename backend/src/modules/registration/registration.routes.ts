@@ -58,9 +58,9 @@ registrationRouter.get('/learning', authenticate, async (req: Request, res: Resp
     const {data:event,error:ee}=await supabaseAdmin.from('events').select('id').eq('active',true).maybeSingle();
     if(ee) throw new AppError('Learning unavailable.',503,'LEARNING_UNAVAILABLE');
     if(!event){res.json({assigned:false,checkpoints:[]});return;}
-    const {data:p,error:pe}=await supabaseAdmin.from('participants').select('id,current_domain_id,application_status').eq('event_id',event.id).eq('user_id',req.auth!.user.id).maybeSingle();
+    const {data:p,error:pe}=await supabaseAdmin.from('participants').select('id,current_domain_id,application_status,archived_at').eq('event_id',event.id).eq('user_id',req.auth!.user.id).maybeSingle();
     if(pe) throw new AppError('Learning unavailable.',503,'LEARNING_UNAVAILABLE');
-    if(!p || p.application_status!=='APPROVED' || !p.current_domain_id){res.json({assigned:false,checkpoints:[]});return;}
+    if(!p || p.archived_at || p.application_status!=='APPROVED' || !p.current_domain_id){res.json({assigned:false,checkpoints:[]});return;}
     const {data:rows,error:ce}=await supabaseAdmin.from('checkpoints').select('id,week,title,description,due_at,checkpoint_resources(id,title,kind,url,position)').eq('domain_id',p.current_domain_id).eq('published',true).order('week');
     if(ce) throw new AppError('Learning unavailable.',503,'LEARNING_UNAVAILABLE');
     const {data:progress,error:pr}=await supabaseAdmin.from('checkpoint_progress').select('checkpoint_id').eq('participant_id',p.id).eq('domain_id',p.current_domain_id);
@@ -112,4 +112,15 @@ registrationRouter.post('/admin/learning/progress',authenticate,requireLearningA
     if(result.error)throw new AppError('Unable to save progress.',500,'LEARNING_ADMIN_FAILED');
     res.json({ok:true});
   }catch(err){next(err);}
+});
+
+registrationRouter.get('/notifications',authenticate,async(req,res,next)=>{
+ try{
+ const {data:p,error:pe}=await supabaseAdmin.from('participants').select('id,events!inner(active)').eq('user_id',req.auth!.user.id).eq('events.active',true).maybeSingle();
+ if(pe)throw new AppError('Unable to load notifications.',503,'NOTIFICATIONS_UNAVAILABLE');
+ if(!p){res.set('Cache-Control','no-store').json({notifications:[]});return;}
+ const {data,error}=await supabaseAdmin.from('participant_notifications').select('id,message,created_at,read_at').eq('participant_id',p.id).order('created_at',{ascending:false}).limit(100);
+ if(error)throw new AppError('Unable to load notifications.',503,'NOTIFICATIONS_UNAVAILABLE');
+ res.set('Cache-Control','no-store').json({notifications:data??[]});
+ }catch(e){next(e);}
 });
