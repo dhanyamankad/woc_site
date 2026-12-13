@@ -30,7 +30,7 @@ adminRouter.get('/participants', authenticate, requireAdmin, async (_req,res,nex
     const {data:event,error:ee}=await supabaseAdmin.from('events').select('id,name,registration_open').eq('active',true).maybeSingle();
     if(ee)throw new AppError('Unable to load active event.',503,'ADMIN_EVENT_UNAVAILABLE');
     if(!event){res.set('Cache-Control','no-store').json({event:null,domains:[],participants:[]});return;}
-    const {data:domains,error:de}=await supabaseAdmin.from('domains').select('id,slug,name').eq('event_id',event.id);
+    const {data:domains,error:de}=await supabaseAdmin.from('domains').select('id,slug,name,capacity').eq('event_id',event.id);
     if(de)throw new AppError('Unable to load tracks.',503,'ADMIN_DATA_UNAVAILABLE');
     const participants: Record<string,unknown>[]=[];
     // Explicit pagination avoids the default PostgREST 1000-row limit.
@@ -85,5 +85,19 @@ adminRouter.post('/participants/:id',async(req,res,next)=>{
 adminRouter.post('/participants/:id/notes',async(req,res,next)=>{
  try{checkWrite(req);const id=z.string().uuid().parse(req.params.id),v=z.object({body:z.string().trim().min(1).max(4000)}).strict().parse(req.body);await activeParticipant(id);
  const {error}=await supabaseAdmin.from('participant_notes').insert({participant_id:id,admin_id:req.auth!.user.id,body:v.body});if(error)throw new AppError('Unable to save note.',500,'ADMIN_SAVE_FAILED');res.status(201).json({ok:true});
+ }catch(e){next(e);}
+});
+
+const bulkRow=z.object({id:z.string().uuid(),revision:z.number().int().nonnegative(),status:z.enum(['APPROVED','PENDING','REJECTED']),domainId:z.string().uuid().nullable()}).strict();
+adminRouter.post('/allocation/capacities',async(req,res,next)=>{
+ try{checkWrite(req);const v=z.object({eventId:z.string().uuid(),capacities:z.array(z.object({id:z.string().uuid(),capacity:z.number().int().min(0).max(100000).nullable()}).strict()).min(1).max(4)}).strict().parse(req.body);
+ if(new Set(v.capacities.map(x=>x.id)).size!==v.capacities.length)throw new AppError('Duplicate track.',400,'VALIDATION_ERROR');
+ const {error}=await supabaseAdmin.rpc('admin_set_capacities',{p_admin:req.auth!.user.id,p_event:v.eventId,p_capacities:v.capacities});if(error)throw new AppError('Unable to save capacities. Refresh and try again.',error.code==='40001'?409:400,'CAPACITY_SAVE_FAILED');res.json({ok:true});
+ }catch(e){next(e);}
+});
+adminRouter.post('/allocation/apply',async(req,res,next)=>{
+ try{checkWrite(req);const v=z.object({eventId:z.string().uuid(),changes:z.array(bulkRow).min(1).max(500)}).strict().parse(req.body);
+ const {data,error}=await supabaseAdmin.rpc('admin_bulk_participants',{p_admin:req.auth!.user.id,p_event:v.eventId,p_changes:v.changes});
+ if(error){if(error.code==='40001')throw new AppError('Capacity or participant data changed. Nothing was saved; refresh and preview again.',409,'STALE_BATCH');if(error.code==='22023')throw new AppError('Batch contains an invalid allocation or existing assignment. Nothing was saved.',400,'INVALID_BATCH');throw new AppError('Unable to apply batch.',500,'BATCH_FAILED');}res.json({updated:data});
  }catch(e){next(e);}
 });
