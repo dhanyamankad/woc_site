@@ -115,11 +115,12 @@ export function createApp(): Express {
   app.get('/ui/vault.js', (_req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(uiDir, 'vault.js')); });
   app.get('/ui/loading.css', (_req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(uiDir, 'loading.css')); });
   app.get('/ui/loading.js', (_req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(uiDir, 'loading.js')); });
+  app.get('/ui/notifications.js', (_req,res) => { res.set('Cache-Control','no-store'); res.sendFile(path.join(uiDir,'notifications.js')); });
   app.get('/ui/admin-entry.js', (_req, res) => {
     res.set('Cache-Control', 'no-store');
     res.sendFile(path.join(uiDir, 'admin-entry.js'));
   });
-  for (const file of ['admin.css', 'admin.js', 'admin-data.js']) {
+  for (const file of ['admin.css', 'admin.js', 'admin-data.js', 'admin-participant.js']) {
     app.get('/ui/' + file, authenticate, requireAdmin, (_req, res) => {
       res.set('Cache-Control', 'no-store');
       res.sendFile(path.join(uiDir, file));
@@ -150,7 +151,7 @@ export function createApp(): Express {
       return;
     }
     const html = upgradeRegistrationFrontend(fs.readFileSync(env.frontendHtmlPath, 'utf8'));
-    const ui = '<link rel="stylesheet" href="/ui/vault.css"><script src="/ui/vault.js" defer></script>';
+    const ui = '<link rel="stylesheet" href="/ui/vault.css"><script src="/ui/vault.js" defer></script><script src="/ui/notifications.js" defer></script>';
     res.set('Cache-Control', 'no-store');
     const loading = '<link rel="stylesheet" href="/ui/loading.css"><script src="/ui/loading.js"></script><script src="/ui/admin-entry.js"></script>';
     res.type('html').send(html.replace(/<head(?:\s[^>]*)?>/i, match => match + loading).replace(/<\/body>/i, ui + '</body>'));
