@@ -119,7 +119,7 @@ export function createApp(): Express {
   app.get('/ui/vault.js', (_req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(uiDir, 'vault.js')); });
   app.get('/ui/loading.css', (_req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(uiDir, 'loading.css')); });
   app.get('/ui/loading.js', (_req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(uiDir, 'loading.js')); });
-  for(const file of ['world-content.js','world-content.css']) {
+  for(const file of ['world-content.js','world-content.css','evaluation.js','evaluation.css']) {
     app.get('/ui/'+file, (_req,res)=>{res.set('Cache-Control','no-store');res.sendFile(path.join(uiDir,file));});
   }
   app.get('/ui/notifications.js', (_req,res) => { res.set('Cache-Control','no-store'); res.sendFile(path.join(uiDir,'notifications.js')); });
@@ -158,7 +158,7 @@ export function createApp(): Express {
       return;
     }
     const html = upgradeRegistrationFrontend(fs.readFileSync(env.frontendHtmlPath, 'utf8'));
-    const ui = '<link rel="stylesheet" href="/ui/vault.css"><script src="/ui/vault.js" defer></script><link rel="stylesheet" href="/ui/world-content.css"><script src="/ui/world-content.js" defer></script>';
+    const ui = '<link rel="stylesheet" href="/ui/vault.css"><script src="/ui/vault.js" defer></script><link rel="stylesheet" href="/ui/world-content.css"><script src="/ui/world-content.js" defer></script><link rel="stylesheet" href="/ui/evaluation.css"><script src="/ui/evaluation.js" defer></script>';
     res.set('Cache-Control', 'no-store');
     const loading = '<link rel="stylesheet" href="/ui/loading.css"><script src="/ui/loading.js"></script><script src="/ui/admin-entry.js"></script>';
     res.type('html').send(html.replace(/<head(?:\s[^>]*)?>/i, match => match + loading).replace(/<\/body>/i, ui + '</body>'));
