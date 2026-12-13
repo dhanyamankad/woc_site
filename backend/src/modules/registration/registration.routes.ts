@@ -63,14 +63,11 @@ registrationRouter.get('/learning', authenticate, async (req: Request, res: Resp
     if(!p || p.archived_at || p.application_status!=='APPROVED' || !p.current_domain_id){res.json({assigned:false,checkpoints:[]});return;}
     const {data:rows,error:ce}=await supabaseAdmin.from('checkpoints').select('id,week,resource_url').eq('domain_id',p.current_domain_id).eq('published',true).order('week');
     if(ce) throw new AppError('Learning unavailable.',503,'LEARNING_UNAVAILABLE');
-    const {data:progress,error:pr}=await supabaseAdmin.from('checkpoint_progress').select('checkpoint_id').eq('participant_id',p.id).eq('domain_id',p.current_domain_id);
-    if(pr) throw new AppError('Progress unavailable.',503,'LEARNING_UNAVAILABLE');
-    const done=new Set((progress??[]).map(x=>x.checkpoint_id));
-    res.json({assigned:true,checkpoints:(rows??[]).map(x=>({id:x.id,week:x.week,title:'Week '+x.week,description:'',due_at:null,resource_url:x.resource_url,checkpoint_resources:x.resource_url?[{id:x.id,title:'Access Weekly Resources',kind:'LINK',url:x.resource_url,position:0}]:[],completed:done.has(x.id)}))});
+    // Legacy scene uses completed as an illumination flag; it now means published availability, not personal progress.
+    res.json({assigned:true,checkpoints:(rows??[]).map(x=>({id:x.id,week:x.week,title:'Week '+x.week,description:'',due_at:null,resource_url:x.resource_url,checkpoint_resources:x.resource_url?[{id:x.id,title:'Access Weekly Resources',kind:'LINK',url:x.resource_url,position:0}]:[],completed:!!x.resource_url}))});
   } catch(err){next(err);}
 });
 
-const completionInput=z.object({participantId:z.string().uuid(),checkpointId:z.string().uuid(),completed:z.boolean()});
 function requireLearningAdmin(req:Request,_res:Response,next:NextFunction){
   if(!req.auth?.user.roles.includes('ADMIN')){next(new AppError('Administrator access required.',403,'FORBIDDEN'));return;}
   if(req.method!=='GET'&&(req.get('origin')!==new URL(env.appOrigin).origin||!req.is('application/json'))){next(new AppError('Invalid request origin or content type.',403,'INVALID_ORIGIN'));return;}
@@ -83,17 +80,19 @@ registrationRouter.get('/admin/learning',authenticate,requireLearningAdmin,async
     res.set('Cache-Control','no-store').json({domains:data??[]});
   }catch(err){next(err);}
 });
-registrationRouter.post('/admin/learning/progress',authenticate,requireLearningAdmin,async(req:Request,res:Response,next:NextFunction)=>{
-  try{
-    const v=completionInput.parse(req.body);
-    const {data:p,error:pe}=await supabaseAdmin.from('participants').select('id,event_id,current_domain_id,application_status').eq('id',v.participantId).maybeSingle();
-    const {data:c,error:ce}=await supabaseAdmin.from('checkpoints').select('id,domain_id').eq('id',v.checkpointId).maybeSingle();
-    if(pe||ce)throw new AppError('Unable to verify checkpoint.',500,'LEARNING_ADMIN_FAILED');
-    if(!p||!c||p.application_status!=='APPROVED'||p.current_domain_id!==c.domain_id)throw new AppError('Checkpoint must belong to the approved participant track.',400,'TRACK_MISMATCH');
-    const result=v.completed?await supabaseAdmin.from('checkpoint_progress').upsert({participant_id:p.id,checkpoint_id:c.id,event_id:p.event_id,domain_id:c.domain_id},{onConflict:'participant_id,checkpoint_id',ignoreDuplicates:true}):await supabaseAdmin.from('checkpoint_progress').delete().eq('participant_id',p.id).eq('checkpoint_id',c.id);
-    if(result.error)throw new AppError('Unable to save progress.',500,'LEARNING_ADMIN_FAILED');
-    res.json({ok:true});
-  }catch(err){next(err);}
+registrationRouter.get('/learning/archive',authenticate,async(req,res,next)=>{
+ try{
+ res.set('Cache-Control','private, no-store');
+ const {data:event,error:ee}=await supabaseAdmin.from('events').select('id,archive_open').eq('active',true).maybeSingle();
+ if(ee)throw new AppError('Archive unavailable.',503,'ARCHIVE_UNAVAILABLE');
+ if(!event?.archive_open){res.json({open:false,tracks:[]});return;}
+ const {data:p,error:pe}=await supabaseAdmin.from('participants').select('id,application_status,archived_at').eq('event_id',event.id).eq('user_id',req.auth!.user.id).maybeSingle();
+ if(pe)throw new AppError('Archive unavailable.',503,'ARCHIVE_UNAVAILABLE');
+ if(!p||p.archived_at||p.application_status!=='APPROVED'){res.json({open:false,tracks:[]});return;}
+ const {data:domains,error:de}=await supabaseAdmin.from('domains').select('id,name,slug,checkpoints(id,week,resource_url,published)').eq('event_id',event.id).eq('checkpoints.published',true);
+ if(de)throw new AppError('Archive unavailable.',503,'ARCHIVE_UNAVAILABLE');
+ res.json({open:true,tracks:(domains??[]).map(d=>({id:d.id,name:d.name,slug:d.slug,weeks:(d.checkpoints??[]).filter(c=>c.published&&c.resource_url).sort((a,b)=>a.week-b.week).map(c=>({id:c.id,week:c.week,url:c.resource_url}))}))});
+ }catch(err){next(err);}
 });
 
 registrationRouter.get('/notifications',authenticate,async(req,res,next)=>{
