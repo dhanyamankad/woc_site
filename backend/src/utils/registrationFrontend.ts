@@ -12,5 +12,5 @@ export function upgradeRegistrationFrontend(html: string): string {
     if(!updated.includes(before))throw new Error('Registration frontend adapter: expected markup not found.');
     updated=updated.replace(before,()=>after);
   }
-  return updated;
+  return updated.replace(/<\/head>/i, '<style>#regForm .academic-year-field .year-alert{padding:12px 14px;border-left:3px solid #ffd17b;background:#ffd17b18;color:#ffe4ab;border-radius:4px;line-height:1.5;animation:yearNotice .24s ease-out}@keyframes yearNotice{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){#regForm .year-alert{animation:none!important}}</style></head>');
 }
