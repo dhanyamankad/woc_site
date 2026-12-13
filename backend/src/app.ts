@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { upgradeRegistrationFrontend } from './utils/registrationFrontend';
 import path from 'node:path';
 import express, { Express, Request, Response } from 'express';
 import cookieParser from 'cookie-parser';
@@ -113,7 +114,7 @@ export function createApp(): Express {
       });
       return;
     }
-    const html = fs.readFileSync(env.frontendHtmlPath, 'utf8');
+    const html = upgradeRegistrationFrontend(fs.readFileSync(env.frontendHtmlPath, 'utf8'));
     const ui = '<link rel="stylesheet" href="/ui/vault.css"><script src="/ui/vault.js" defer></script>';
     res.set('Cache-Control', 'no-store');
     const loading = '<link rel="stylesheet" href="/ui/loading.css"><script src="/ui/loading.js"></script>';
