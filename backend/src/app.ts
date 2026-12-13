@@ -12,6 +12,8 @@ import { swaggerSpec } from './config/swagger';
 import { errorHandler } from './middleware/errorHandler';
 import { authModuleRouter, frontendAuthRouter } from './modules/auth/auth.routes';
 
+import { adminRouter, requireAdmin } from './modules/admin/admin.routes';
+import { authenticate } from './middleware/authenticate';
 import { registrationRouter } from './modules/registration/registration.routes';
 
 export function createApp(): Express {
@@ -91,6 +93,8 @@ export function createApp(): Express {
   app.use('/api', registrationRouter);
   app.use('/api/auth', authModuleRouter);
 
+  app.use('/api/admin', adminRouter);
+
   // Unknown API routes return consistent JSON rather than falling through to HTML.
   app.use('/api', (_req: Request, res: Response) => {
     res.status(404).json({
@@ -105,6 +109,16 @@ export function createApp(): Express {
   app.get('/ui/vault.js', (_req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(uiDir, 'vault.js')); });
   app.get('/ui/loading.css', (_req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(uiDir, 'loading.css')); });
   app.get('/ui/loading.js', (_req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(uiDir, 'loading.js')); });
+  for (const file of ['admin.css', 'admin.js', 'admin-entry.js']) {
+    app.get('/ui/' + file, (_req, res) => {
+      res.set('Cache-Control', 'no-store');
+      res.sendFile(path.join(uiDir, file));
+    });
+  }
+  app.get('/admin', authenticate, requireAdmin, (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.sendFile(path.join(uiDir, 'admin.html'));
+  });
   // Serve the stable HTML on the same origin.
   const serveFrontend = (_req: Request, res: Response) => {
     if (!fs.existsSync(env.frontendHtmlPath)) {
@@ -117,7 +131,7 @@ export function createApp(): Express {
     const html = upgradeRegistrationFrontend(fs.readFileSync(env.frontendHtmlPath, 'utf8'));
     const ui = '<link rel="stylesheet" href="/ui/vault.css"><script src="/ui/vault.js" defer></script>';
     res.set('Cache-Control', 'no-store');
-    const loading = '<link rel="stylesheet" href="/ui/loading.css"><script src="/ui/loading.js"></script>';
+    const loading = '<link rel="stylesheet" href="/ui/loading.css"><script src="/ui/loading.js"></script><script src="/ui/admin-entry.js"></script>';
     res.type('html').send(html.replace(/<head(?:\s[^>]*)?>/i, match => match + loading).replace(/<\/body>/i, ui + '</body>'));
   };
 
