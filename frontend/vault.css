@@ -38,3 +38,13 @@
 #newWorld #vaultPage .vault-weekly-link{background:linear-gradient(110deg,#a32c42,#c52c49);border:1px solid #ffd17b88;border-radius:7px;padding:20px 22px;grid-template-columns:32px minmax(0,1fr) auto;box-shadow:0 10px 30px #0003}
 #newWorld #vaultPage .vault-weekly-link:hover{background:#b7354b;border-color:#ffd17b}
 #newWorld #vaultPage .vault-weekly-link:focus-visible{outline:2px solid #9ef2d3;outline-offset:4px}
+
+#newWorld #vaultPage .vault-progress{display:none!important}
+#newWorld #vaultPage #vaultWeeks button.is-available:before{background:#6be2c2;border-color:#6be2c2}
+#newWorld #vaultPage .vault-archive{margin:20px 0;padding:18px;background:#10382deb;border-top:2px solid #ffd17b;color:#fff8e9}
+#newWorld #vaultPage .vault-archive h2{margin:0 0 10px;font-size:1.4rem}
+#newWorld #vaultPage .vault-archive-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+#newWorld #vaultPage .vault-archive-tabs button{min-height:44px;padding:9px 14px;color:#e0ebe2;background:#09251f;border:1px solid #81b8a566;border-radius:4px;font:inherit;cursor:pointer}
+#newWorld #vaultPage .vault-archive-tabs button[aria-pressed=true]{background:#ffd17b;color:#142f24;border-color:#ffd17b}
+#newWorld #vaultPage .vault-archive-list a{display:block;padding:12px 14px;margin:8px 0;background:#123b32;color:#fff8e9;border-left:2px solid #ffd17b;text-decoration:none}
+#newWorld #vaultPage .vault-archive[hidden]{display:none!important}
