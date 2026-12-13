@@ -109,7 +109,7 @@ export function createApp(): Express {
   app.get('/ui/vault.js', (_req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(uiDir, 'vault.js')); });
   app.get('/ui/loading.css', (_req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(uiDir, 'loading.css')); });
   app.get('/ui/loading.js', (_req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(uiDir, 'loading.js')); });
-  for (const file of ['admin.css', 'admin.js', 'admin-entry.js']) {
+  for (const file of ['admin.css', 'admin.js', 'admin-entry.js', 'admin-data.js']) {
     app.get('/ui/' + file, (_req, res) => {
       res.set('Cache-Control', 'no-store');
       res.sendFile(path.join(uiDir, file));
