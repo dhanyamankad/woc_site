@@ -34,3 +34,7 @@
 #newWorld #vaultPage .trail-segments span.done{background:linear-gradient(90deg,#43bfae,#a1efd9);box-shadow:0 0 9px #67dbc044;border-color:#8ee8cc}
 @media(max-width:760px){#newWorld #vaultPage .vault-layout{grid-template-columns:1fr}#newWorld #vaultPage .vault-progress{grid-template-columns:1fr;gap:10px}#newWorld #vaultPage .vault-heading{padding-top:23vh}#newWorld #vaultPage article{padding:20px}#newWorld #vaultPage aside{padding-inline:12px}#newWorld #vaultPage #vaultWeeks button{min-height:52px}}
 @media(prefers-reduced-motion:reduce){#newWorld #vaultPage *{transition:none!important}}
+
+#newWorld #vaultPage .vault-weekly-link{background:linear-gradient(110deg,#a32c42,#c52c49);border:1px solid #ffd17b88;border-radius:7px;padding:20px 22px;grid-template-columns:32px minmax(0,1fr) auto;box-shadow:0 10px 30px #0003}
+#newWorld #vaultPage .vault-weekly-link:hover{background:#b7354b;border-color:#ffd17b}
+#newWorld #vaultPage .vault-weekly-link:focus-visible{outline:2px solid #9ef2d3;outline-offset:4px}
