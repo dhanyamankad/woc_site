@@ -97,11 +97,14 @@ async function syncProfileAndLoadContext(supabaseUser: User): Promise<{
     roles = ['PARTICIPANT'];
   }
 
-  // Load any existing registration for the active event (or latest event).
+  // Resolve registration only for the current event.
+  const activeEvent = await supabaseAdmin.from('events').select('id').eq('active',true).maybeSingle();
+  if(activeEvent.error) throw new AppError('Failed to load active event.',503,'EVENT_LOAD_FAILED');
   const { data: participantRow, error: participantErr } = await supabaseAdmin
     .from('participants')
     .select('id, full_name, academic_year, archived_at, application_status, current_domain_id, created_at')
     .eq('user_id', supabaseUser.id)
+    .eq('event_id', activeEvent.data?.id ?? '00000000-0000-0000-0000-000000000000')
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -126,7 +129,7 @@ async function syncProfileAndLoadContext(supabaseUser: User): Promise<{
       .filter(Boolean);
 
     let currentDomainName: string | null = null;
-    if (participantRow.application_status === 'APPROVED' && participantRow.current_domain_id) {
+    if (!participantRow.archived_at && participantRow.application_status === 'APPROVED' && participantRow.current_domain_id) {
       const { data: domainRow, error: domainErr } = await supabaseAdmin
         .from('domains')
         .select('name')
@@ -142,7 +145,7 @@ async function syncProfileAndLoadContext(supabaseUser: User): Promise<{
       fullName: participantRow.full_name,
       academicYear: participantRow.academic_year,
       applicationStatus: participantRow.archived_at ? 'REJECTED' : participantRow.application_status,
-      currentDomainId: participantRow.archived_at ? null : participantRow.current_domain_id,
+      currentDomainId: participantRow.archived_at || participantRow.application_status !== 'APPROVED' ? null : participantRow.current_domain_id,
       preferences,
       createdAt: participantRow.created_at
     };
