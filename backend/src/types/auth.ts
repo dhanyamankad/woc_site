@@ -13,6 +13,7 @@ export interface RegistrationSummary {
   id: string;
   applicationStatus: 'PENDING' | 'APPROVED' | 'REJECTED';
   currentDomainId: string | null;
+  currentDomainName?: string | null;
   preferences: string[];
   createdAt: string;
 }
