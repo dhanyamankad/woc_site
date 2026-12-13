@@ -54,6 +54,7 @@ adminRouter.post('/registration', authenticate, requireAdmin, async(req,res,next
     const {data,error}=await supabaseAdmin.from('events').update({registration_open:body.open}).eq('id',body.eventId).eq('active',true).select('id,name,registration_open').maybeSingle();
     if(error)throw new AppError('Unable to change registration status.',503,'ADMIN_EVENT_UNAVAILABLE');
     if(!data)throw new AppError('Active event changed. Refresh and try again.',409,'EVENT_CHANGED');
+    const audit=await supabaseAdmin.from('admin_activity').insert({actor_id:req.auth!.user.id,event_id:body.eventId,action:'REGISTRATION_STATUS_CHANGED',details:{open:body.open}});if(audit.error)console.error('Registration audit insert failed',audit.error.code);
     res.set('Cache-Control','no-store').json({event:data});
   }catch(error){next(error);}
 });
@@ -68,12 +69,12 @@ async function activeParticipant(id:string){
 adminRouter.get('/participants/:id',async(req,res,next)=>{
  try{
  const id=z.string().uuid().parse(req.params.id);await activeParticipant(id);
- const [notes,audit,progress]=await Promise.all([
+ const [notes,audit,evaluations]=await Promise.all([
  supabaseAdmin.from('participant_notes').select('id,body,created_at,profiles!participant_notes_admin_id_fkey(email)').eq('participant_id',id).order('created_at',{ascending:false}),
  supabaseAdmin.from('participant_audit').select('id,created_at,before_state,after_state,profiles!participant_audit_admin_id_fkey(email)').eq('participant_id',id).order('created_at',{ascending:false}),
- supabaseAdmin.from('checkpoint_progress').select('completed_at,domain_id,checkpoints(title,week)').eq('participant_id',id).order('completed_at',{ascending:false})]);
- if(notes.error||audit.error||progress.error)throw new AppError('Unable to load participant history.',503,'ADMIN_DATA_UNAVAILABLE');
- res.json({notes:notes.data,audit:audit.data,progress:progress.data});
+ supabaseAdmin.from('evaluation_submissions').select('id,domain_id,github_url,submitted_at,evaluation_windows(stage)').eq('participant_id',id).order('submitted_at',{ascending:false})]);
+ if(notes.error||audit.error||evaluations.error)throw new AppError('Unable to load participant history.',503,'ADMIN_DATA_UNAVAILABLE');
+ res.json({notes:notes.data,audit:audit.data,evaluations:evaluations.data});
  }catch(e){next(e);}
 });
 adminRouter.post('/participants/:id',async(req,res,next)=>{
@@ -84,7 +85,7 @@ adminRouter.post('/participants/:id',async(req,res,next)=>{
 });
 adminRouter.post('/participants/:id/notes',async(req,res,next)=>{
  try{checkWrite(req);const id=z.string().uuid().parse(req.params.id),v=z.object({body:z.string().trim().min(1).max(4000)}).strict().parse(req.body);await activeParticipant(id);
- const {error}=await supabaseAdmin.from('participant_notes').insert({participant_id:id,admin_id:req.auth!.user.id,body:v.body});if(error)throw new AppError('Unable to save note.',500,'ADMIN_SAVE_FAILED');res.status(201).json({ok:true});
+ const {error}=await supabaseAdmin.from('participant_notes').insert({participant_id:id,admin_id:req.auth!.user.id,body:v.body});if(error)throw new AppError('Unable to save note.',500,'ADMIN_SAVE_FAILED');const audit=await supabaseAdmin.from('admin_activity').insert({actor_id:req.auth!.user.id,action:'PARTICIPANT_NOTE_ADDED',details:{participantId:id}});if(audit.error)console.error('Note audit insert failed',audit.error.code);res.status(201).json({ok:true});
  }catch(e){next(e);}
 });
 
@@ -92,7 +93,7 @@ const bulkRow=z.object({id:z.string().uuid(),revision:z.number().int().nonnegati
 adminRouter.post('/allocation/capacities',async(req,res,next)=>{
  try{checkWrite(req);const v=z.object({eventId:z.string().uuid(),capacities:z.array(z.object({id:z.string().uuid(),capacity:z.number().int().min(0).max(100000).nullable()}).strict()).min(1).max(4)}).strict().parse(req.body);
  if(new Set(v.capacities.map(x=>x.id)).size!==v.capacities.length)throw new AppError('Duplicate track.',400,'VALIDATION_ERROR');
- const {error}=await supabaseAdmin.rpc('admin_set_capacities',{p_admin:req.auth!.user.id,p_event:v.eventId,p_capacities:v.capacities});if(error)throw new AppError('Unable to save capacities. Refresh and try again.',error.code==='40001'?409:400,'CAPACITY_SAVE_FAILED');res.json({ok:true});
+ const {error}=await supabaseAdmin.rpc('admin_set_capacities',{p_admin:req.auth!.user.id,p_event:v.eventId,p_capacities:v.capacities});if(error)throw new AppError('Unable to save capacities. Refresh and try again.',error.code==='40001'?409:400,'CAPACITY_SAVE_FAILED');const audit=await supabaseAdmin.from('admin_activity').insert({actor_id:req.auth!.user.id,event_id:v.eventId,action:'TRACK_CAPACITIES_CHANGED',details:{capacities:v.capacities}});if(audit.error)console.error('Capacity audit insert failed',audit.error.code);res.json({ok:true});
  }catch(e){next(e);}
 });
 adminRouter.post('/allocation/apply',async(req,res,next)=>{
