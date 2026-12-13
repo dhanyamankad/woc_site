@@ -6,3 +6,17 @@
 .capacity-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:14px;margin:20px 0}.capacity-grid label{display:flex;flex-direction:column;gap:10px;background:#10332c;border-top:2px solid #ffd17b;padding:16px;color:#c2d5ce;font-size:13px}.capacity-grid input,#capacityForm button{font:inherit;color:#fff8e9;background:#123b32;border:1px solid #81b8a566;padding:10px;border-radius:4px;min-width:0}#allocationWorkspace input[type=checkbox]{accent-color:#9ef2d3;width:17px;height:17px}#allocationWorkspace table{min-width:650px}#applyAllocation{background:#b52e49;border-color:#e68a94}#allocationPreview{margin-top:24px}#allocationPreview table{min-width:400px}
 
 .workspace-section{border-top:1px solid #b69e6055;padding:22px 0;margin-bottom:18px}.workspace-section h3{font-size:23px;color:#ffd17b;margin:0 0 12px}.workspace-form{background:#10332c;padding:16px;margin:12px 0;border-left:2px solid #527a6a}.workspace-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.workspace-fields label,.workspace-section>label{display:flex;flex-direction:column;gap:7px;color:#c2d5ce;font-size:12px}.workspace-section input,.workspace-section select,.workspace-section textarea,.workspace-section button{font:inherit;color:#fff8e9;background:#123b32;border:1px solid #81b8a566;border-radius:4px;padding:10px;min-width:0}.workspace-section textarea{resize:vertical;width:100%}.workspace-section input[type=checkbox]{align-self:flex-start;accent-color:#9ef2d3}.workspace-section button{margin:8px 8px 0 0}.workspace-section button.workspace-save{background:#a92f47;border-color:#e68a94}.workspace-item{border-bottom:1px solid #527a6a55;padding:14px 0}.workspace-item summary{cursor:pointer;font-weight:750;color:#9ef2d3}.workspace-section td{overflow-wrap:anywhere}.workspace-section table{min-width:600px}
+
+/* Desktop operations refinements; mobile redesign is a separate phase. */
+#hq :focus-visible,.participant-drawer :focus-visible{outline:2px solid #ffd17b;outline-offset:3px}
+.sidebar nav a{transition:background .15s,color .15s}
+#hq .table-scroll{max-height:68vh;scrollbar-color:#527a6a #0b2925}
+#hq .table-scroll th{position:sticky;top:0;z-index:1}
+#hq .table-scroll tbody tr:nth-child(even){background:#0b2824}
+#hq .table-scroll tbody tr:hover{background:#153e34}
+#hq .table-scroll a:hover{text-decoration:underline}
+#exportParticipantsCsv,#exportParticipantsXlsx{border-color:#b69e60;color:#ffd17b}
+#evaluationAnalytics section p{padding:10px 0;border-bottom:1px solid #527a6a44;font-variant-numeric:tabular-nums;color:#e0eee4}
+.participant-drawer header{position:sticky;top:-28px;background:#0b2925;z-index:2;padding:14px 0;border-bottom:1px solid #527a6a55}
+.workspace-section .workspace-fields{margin-bottom:10px}
+.workspace-section .workspace-form{border-radius:5px}
