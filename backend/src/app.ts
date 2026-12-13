@@ -89,6 +89,12 @@ export function createApp(): Express {
     res.status(200).json(swaggerSpec);
   });
 
+  // Apply authorization before every admin API, including learning routes and future endpoints.
+  app.use('/api/admin', (_req, res, next) => {
+    res.set('Cache-Control', 'private, no-store, max-age=0');
+    next();
+  }, authenticate, requireAdmin);
+
   app.use('/api', frontendAuthRouter);
   app.use('/api', registrationRouter);
   app.use('/api/auth', authModuleRouter);
@@ -109,15 +115,30 @@ export function createApp(): Express {
   app.get('/ui/vault.js', (_req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(uiDir, 'vault.js')); });
   app.get('/ui/loading.css', (_req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(uiDir, 'loading.css')); });
   app.get('/ui/loading.js', (_req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(uiDir, 'loading.js')); });
-  for (const file of ['admin.css', 'admin.js', 'admin-entry.js', 'admin-data.js']) {
-    app.get('/ui/' + file, (_req, res) => {
+  app.get('/ui/admin-entry.js', (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.sendFile(path.join(uiDir, 'admin-entry.js'));
+  });
+  for (const file of ['admin.css', 'admin.js', 'admin-data.js']) {
+    app.get('/ui/' + file, authenticate, requireAdmin, (_req, res) => {
       res.set('Cache-Control', 'no-store');
       res.sendFile(path.join(uiDir, file));
     });
   }
-  app.get('/admin', authenticate, requireAdmin, (_req, res) => {
+  app.use('/admin', (_req, res, next) => {
+    res.set('Cache-Control', 'private, no-store, max-age=0');
+    res.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    next();
+  }, authenticate, requireAdmin);
+  app.get('/admin', (_req, res) => {
     res.set('Cache-Control', 'no-store');
     res.sendFile(path.join(uiDir, 'admin.html'));
+  });
+  // Render a friendly denial without exposing the admin dashboard or any data.
+  app.use('/admin', (err: unknown, _req: Request, res: Response, next: express.NextFunction) => {
+    const status = (err as {statusCode?: number})?.statusCode;
+    if (status !== 401 && status !== 403) { next(err); return; }
+    res.status(status).type('html').send('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Restricted access · MSTC</title><body style="margin:0;background:#071c1b;color:#fff8e9;font:16px system-ui;display:grid;min-height:100vh;place-items:center"><main style="max-width:460px;padding:28px"><p style="color:#ffd17b;letter-spacing:.15em">MSTC · WINTER OF CODE</p><h1>Restricted access</h1><p>This area is reserved for authorized MSTC administrators.</p><a style="color:#9ef2d3" href="/">Return to Winter of Code →</a></main></body></html>');
   });
   // Serve the stable HTML on the same origin.
   const serveFrontend = (_req: Request, res: Response) => {
