@@ -56,6 +56,22 @@ describe('Authentication endpoints (Google GSI + Supabase Auth + HTTP-only cooki
     });
   });
 
+  it('rejects cross-origin and originless login requests', async () => {
+    for(const origin of ['https://untrusted.example','']){
+      const req=request(app).post('/api/login');
+      if(origin)req.set('Origin',origin);
+      const res=await req.send({credential:'test'});
+      expect(res.status).toBe(403);
+      expect(res.body.code).toBe('INVALID_ORIGIN');
+    }
+    expect(mockSignInWithIdToken).not.toHaveBeenCalled();
+  });
+  it('rejects non-Google sessions even with a verified DAU email', async()=>{
+    mockGetUser.mockResolvedValue({data:{user:{id:'test',email:'test@dau.ac.in',email_confirmed_at:'2026-12-12T00:00:00Z',app_metadata:{provider:'email'}}},error:null});
+    const res=await request(app).get('/api/session').set('Cookie',[`${env.accessCookieName}=test`]);
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe('GOOGLE_REQUIRED');
+  });
   it('GET /api/config returns { clientId } matching backend config', async () => {
     const res = await request(app).get('/api/config');
     expect(res.status).toBe(200);
@@ -69,7 +85,7 @@ describe('Authentication endpoints (Google GSI + Supabase Auth + HTTP-only cooki
   });
 
   it('POST /api/login rejects missing credential with 400', async () => {
-    const res = await request(app).post('/api/login').send({});
+    const res = await request(app).post('/api/login').set('Origin',new URL(env.appOrigin).origin).send({});
     expect(res.status).toBe(400);
     expect(res.body.code).toBe('VALIDATION_ERROR');
   });
@@ -77,12 +93,13 @@ describe('Authentication endpoints (Google GSI + Supabase Auth + HTTP-only cooki
   it('POST /api/login rejects non-dau.ac.in Google accounts with 403 before exchange', async () => {
     const nonDauToken = makeGoogleJwt({
       iss: 'https://accounts.google.com',
+      ...(env.isGoogleClientIdConfigured ? { aud: env.googleClientId } : {}),
       email: 'outsider@gmail.com',
       email_verified: true,
       exp: Math.floor(Date.now() / 1000) + 3600
     });
 
-    const res = await request(app).post('/api/login').send({ credential: nonDauToken });
+    const res = await request(app).post('/api/login').set('Origin',new URL(env.appOrigin).origin).send({ credential: nonDauToken });
     expect(res.status).toBe(403);
     expect(res.body.code).toBe('EMAIL_DOMAIN_NOT_ALLOWED');
     expect(mockSignInWithIdToken).not.toHaveBeenCalled();
@@ -105,6 +122,7 @@ describe('Authentication endpoints (Google GSI + Supabase Auth + HTTP-only cooki
           id: 'user-uuid-123',
           email: '202401042@dau.ac.in',
           email_confirmed_at: '2026-12-12T00:00:00Z',
+          app_metadata: { provider: 'google' },
           user_metadata: {
             full_name: 'Aarav Patel',
             avatar_url: 'https://lh3.googleusercontent.com/avatar.png',
@@ -120,7 +138,7 @@ describe('Authentication endpoints (Google GSI + Supabase Auth + HTTP-only cooki
       error: null
     });
 
-    const res = await request(app).post('/api/login').send({ credential: dauToken });
+    const res = await request(app).post('/api/login').set('Origin',new URL(env.appOrigin).origin).send({ credential: dauToken });
     expect(res.status).toBe(200);
     expect(mockSignInWithIdToken).toHaveBeenCalledWith({
       provider: 'google',
@@ -150,6 +168,7 @@ describe('Authentication endpoints (Google GSI + Supabase Auth + HTTP-only cooki
           id: 'user-uuid-123',
           email: '202401042@dau.ac.in',
           email_confirmed_at: '2026-12-12T00:00:00Z',
+          app_metadata: { provider: 'google' },
           user_metadata: { full_name: 'Aarav Patel', email_verified: true }
         }
       },
@@ -176,6 +195,7 @@ describe('Authentication endpoints (Google GSI + Supabase Auth + HTTP-only cooki
           id: 'user-uuid-123',
           email: '202401042@dau.ac.in',
           email_confirmed_at: '2026-12-12T00:00:00Z',
+          app_metadata: { provider: 'google' },
           user_metadata: { full_name: 'Aarav Patel', email_verified: true }
         },
         session: {
@@ -211,6 +231,7 @@ describe('Authentication endpoints (Google GSI + Supabase Auth + HTTP-only cooki
 
     const res = await request(app)
       .post('/api/logout')
+      .set('Origin',new URL(env.appOrigin).origin)
       .set('Cookie', [
         `${env.accessCookieName}=sb-access-token-123`,
         `${env.refreshCookieName}=sb-refresh-token-456`
