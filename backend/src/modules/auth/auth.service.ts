@@ -38,7 +38,7 @@ function deriveAvatarUrl(user: User): string | null {
   return typeof url === 'string' && url.length > 0 ? url : null;
 }
 
-async function syncProfileAndLoadContext(supabaseUser: User): Promise<{
+async function syncProfileAndLoadContext(supabaseUser: User, includeRegistration = true): Promise<{
   user: AuthenticatedUser;
   registration: RegistrationSummary | null;
 }> {
@@ -54,6 +54,14 @@ async function syncProfileAndLoadContext(supabaseUser: User): Promise<{
     roles: ['PARTICIPANT']
   };
 
+  // Ordinary authenticated API calls only need verified identity and fresh roles.
+  // Full session and login endpoints retain profile synchronization and registration context.
+  if (!includeRegistration) {
+    const {data,error}=await supabaseAdmin.from('user_roles').select('role').eq('user_id',supabaseUser.id);
+    if(error)throw new AppError('Unable to verify user roles.',503,'ROLES_LOAD_FAILED');
+    const roles:AppRole[]=(data??[]).map(row=>row.role as AppRole);
+    return {user:{...fallbackUser,roles:roles.length?roles:['PARTICIPANT']},registration:null};
+  }
   // Upsert profile if migrations have been applied; gracefully fall back before migration.
   const { error: profileErr } = await supabaseAdmin.from('profiles').upsert(
     {
@@ -164,10 +172,11 @@ async function syncProfileAndLoadContext(supabaseUser: User): Promise<{
 }
 
 function assertVerifiedAllowedSupabaseUser(user: User): void {
-  const emailVerified =
-    Boolean(user.email_confirmed_at) ||
-    user.user_metadata?.email_verified === true ||
-    user.user_metadata?.email_verified === 'true';
+  const emailVerified = Boolean(user.email_confirmed_at);
+  const googleIdentity = user.identities?.some(identity => identity.provider === 'google');
+  if (!googleIdentity && user.app_metadata?.provider !== 'google') {
+    throw new AppError('Google sign-in is required.',403,'GOOGLE_REQUIRED');
+  }
 
   if (!emailVerified) {
     throw new AppError('Google email address is not verified.', 403, 'EMAIL_NOT_VERIFIED');
@@ -208,7 +217,7 @@ export class AuthService {
 
     if (error || !data.user || !data.session) {
       throw new AppError(
-        error?.message || 'Google sign-in verification failed.',
+        'Google sign-in verification failed.',
         401,
         'GOOGLE_LOGIN_FAILED'
       );
@@ -236,7 +245,8 @@ export class AuthService {
 
   async getSessionFromTokens(
     accessToken?: string,
-    refreshToken?: string
+    refreshToken?: string,
+    includeRegistration = true
   ): Promise<SessionResult> {
     const authClient = createSupabaseAuthClient();
 
@@ -244,7 +254,7 @@ export class AuthService {
       const { data, error } = await authClient.auth.getUser(accessToken);
       if (!error && data.user) {
         assertVerifiedAllowedSupabaseUser(data.user);
-        const context = await syncProfileAndLoadContext(data.user);
+        const context = await syncProfileAndLoadContext(data.user, includeRegistration);
         return {
           user: context.user,
           registration: context.registration
@@ -259,7 +269,7 @@ export class AuthService {
 
       if (!error && data.user && data.session) {
         assertVerifiedAllowedSupabaseUser(data.user);
-        const context = await syncProfileAndLoadContext(data.user);
+        const context = await syncProfileAndLoadContext(data.user, includeRegistration);
         return {
           user: context.user,
           registration: context.registration,
