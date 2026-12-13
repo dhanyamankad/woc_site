@@ -123,7 +123,19 @@ async function syncProfileAndLoadContext(supabaseUser: User): Promise<{
       })
       .filter(Boolean);
 
+    let currentDomainName: string | null = null;
+    if (participantRow.application_status === 'APPROVED' && participantRow.current_domain_id) {
+      const { data: domainRow, error: domainErr } = await supabaseAdmin
+        .from('domains')
+        .select('name')
+        .eq('id', participantRow.current_domain_id)
+        .maybeSingle();
+      if (domainErr) throw new AppError('Failed to load assigned track.', 500, 'DOMAIN_LOAD_FAILED');
+      currentDomainName = domainRow?.name ?? null;
+    }
+
     registration = {
+      currentDomainName,
       id: participantRow.id,
       fullName: participantRow.full_name,
       applicationStatus: participantRow.application_status,
