@@ -44,6 +44,6 @@ registrationRouter.post('/register', (req: Request, _res: Response, next: NextFu
       if(error.code==='42501') throw new AppError('Registration not permitted.',403,'REGISTRATION_FORBIDDEN');
       throw new AppError('Unable to save registration.',500,'REGISTRATION_FAILED');
     }
-    res.status(201).json({registration:data});
+    res.status(201).json({registration:{...data,fullName:name}});
   } catch(err) { next(err); }
 });
