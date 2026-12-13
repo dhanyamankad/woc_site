@@ -16,3 +16,4 @@ const bytes=Buffer.byteLength(html)+4096;
 if(bytes>4400000)throw new Error('HTML approaches Vercel response limit. Externalize embedded assets before deploying.');
 fs.mkdirSync(path.join(root,'public'),{recursive:true});
 console.log('Vercel bundle ready; estimated HTML response bytes:',bytes);
+fs.writeFileSync(path.join(root,'public','deployment.txt'),'MSTC Winter of Code 9');
