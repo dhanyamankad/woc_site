@@ -21,7 +21,9 @@ import { registrationRouter } from './modules/registration/registration.routes';
 export function createApp(): Express {
   const app = express();
 
-  app.set('trust proxy', 1);
+  app.disable('x-powered-by');
+  // Trust only the explicitly configured reverse-proxy hop count.
+  app.set('trust proxy', env.trustProxyHops);
 
   // Configure Helmet while keeping inline scripts, CDN Three.js/GSI, and data: assets
   // in woc_2.4.html fully functional without altering the frontend file.
@@ -60,6 +62,19 @@ export function createApp(): Express {
     })
   );
 
+  app.use('/api', (req,res,next)=>{
+    res.set('Cache-Control','private, no-store');
+    if (['POST','PUT','PATCH','DELETE'].includes(req.method)) {
+      const origin=req.get('origin');
+      if ((origin && origin!==new URL(env.appOrigin).origin) || req.get('sec-fetch-site')==='cross-site') {
+        res.status(403).json({error:'Invalid request origin.',code:'INVALID_ORIGIN'});return;
+      }
+      if (!origin && (req.get('cookie') || !req.get('authorization')?.startsWith('Bearer '))) {
+        res.status(403).json({error:'Request origin required.',code:'INVALID_ORIGIN'});return;
+      }
+    }
+    next();
+  });
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: true }));
   app.use(cookieParser());
@@ -86,10 +101,10 @@ export function createApp(): Express {
     });
   });
 
-  app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
-  app.get('/api/docs.json', (_req: Request, res: Response) => {
-    res.status(200).json(swaggerSpec);
-  });
+  if(env.nodeEnv!=='production'){
+    app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+    app.get('/api/docs.json', (_req: Request, res: Response) => res.status(200).json(swaggerSpec));
+  }
 
   // Apply authorization before every admin API, including learning routes and future endpoints.
   app.use('/api/admin', (_req, res, next) => {
@@ -149,6 +164,7 @@ export function createApp(): Express {
     res.status(status).type('html').send('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Restricted access · MSTC</title><body style="margin:0;background:#071c1b;color:#fff8e9;font:16px system-ui;display:grid;min-height:100vh;place-items:center"><main style="max-width:460px;padding:28px"><p style="color:#ffd17b;letter-spacing:.15em">MSTC · WINTER OF CODE</p><h1>Restricted access</h1><p>This area is reserved for authorized MSTC administrators.</p><a style="color:#9ef2d3" href="/">Return to Winter of Code →</a></main></body></html>');
   });
   // Serve the stable HTML on the same origin.
+  let frontendCache: {mtime:number;size:number;html:string}|undefined;
   const serveFrontend = (_req: Request, res: Response) => {
     if (!fs.existsSync(env.frontendHtmlPath)) {
       res.status(404).json({
@@ -157,7 +173,11 @@ export function createApp(): Express {
       });
       return;
     }
-    const html = upgradeRegistrationFrontend(fs.readFileSync(env.frontendHtmlPath, 'utf8'));
+    const stat=fs.statSync(env.frontendHtmlPath);
+    if(!frontendCache||frontendCache.mtime!==stat.mtimeMs||frontendCache.size!==stat.size){
+      frontendCache={mtime:stat.mtimeMs,size:stat.size,html:upgradeRegistrationFrontend(fs.readFileSync(env.frontendHtmlPath,'utf8'))};
+    }
+    const html=frontendCache.html;
     const ui = '<link rel="stylesheet" href="/ui/vault.css"><script src="/ui/vault.js" defer></script><link rel="stylesheet" href="/ui/world-content.css"><script src="/ui/world-content.js" defer></script><link rel="stylesheet" href="/ui/evaluation.css"><script src="/ui/evaluation.js" defer></script>';
     res.set('Cache-Control', 'no-store');
     const loading = '<link rel="stylesheet" href="/ui/loading.css"><script src="/ui/loading.js"></script><script src="/ui/admin-entry.js"></script>';
