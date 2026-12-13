@@ -41,3 +41,27 @@ worldRouter.post('/world/read',authenticate,async(req,res,next)=>{
  res.set('Cache-Control','private, no-store').json({ok:true});
  }catch(e){next(e);}
 });
+
+worldRouter.get('/evaluations',authenticate,async(req,res,next)=>{
+ try{
+ res.set('Cache-Control','private, no-store');
+ const {event,participant:p}=await context(req);
+ if(!event||!p||p.archived_at||p.application_status!=='APPROVED'||!p.current_domain_id){res.json({eligible:false,windows:[],serverTime:new Date().toISOString()});return;}
+ const [d,w,s]=await Promise.all([
+ db.from('domains').select('id,name').eq('event_id',event.id).eq('id',p.current_domain_id).single(),
+ db.from('evaluation_windows').select('id,stage,instructions,opens_at,closes_at').eq('domain_id',p.current_domain_id).eq('published',true),
+ db.from('evaluation_submissions').select('id,window_id,github_url,submitted_at').eq('participant_id',p.id).eq('domain_id',p.current_domain_id)]);
+ check(d);check(w);check(s);
+ const now=Date.now();
+ res.json({eligible:true,name:p.full_name,studentId:req.auth!.user.email.split('@')[0],track:d.data!.name,serverTime:new Date(now).toISOString(),windows:(w.data??[]).map(x=>({...x,status:!x.opens_at||!x.closes_at?'UNSCHEDULED':now<Date.parse(x.opens_at)?'UPCOMING':now>=Date.parse(x.closes_at)?'CLOSED':'OPEN',submission:(s.data??[]).find(y=>y.window_id===x.id)??null}))});
+ }catch(e){next(e);}
+});
+worldRouter.post('/evaluations/submit',authenticate,async(req,res,next)=>{
+ try{
+ if(req.get('origin')!==new URL(env.appOrigin).origin||!req.is('application/json'))throw new AppError('Invalid origin.',403,'INVALID_ORIGIN');
+ const v=z.object({windowId:z.string().uuid(),githubUrl:z.string().trim().max(500).regex(/^https:\/\/github[.]com\/[A-Za-z0-9-]+\/[A-Za-z0-9_.-]+\/?$/)}).strict().parse(req.body);
+ const {data,error}=await db.rpc('submit_evaluation',{p_user:req.auth!.user.id,p_window:v.windowId,p_url:v.githubUrl});
+ if(error){if(error.code==='23505')throw new AppError('Already submitted. Refresh to see your receipt.',409,'ALREADY_SUBMITTED');if(error.code==='55000')throw new AppError('This evaluation is not open.',409,'WINDOW_CLOSED');if(error.code==='42501')throw new AppError('You are not eligible for this evaluation.',403,'FORBIDDEN');if(error.code==='22023')throw new AppError('Enter a GitHub repository URL.',400,'INVALID_REPOSITORY');throw new AppError('Unable to save submission. Refresh before retrying.',503,'SUBMISSION_FAILED');}
+ res.set('Cache-Control','private, no-store').status(201).json({submission:data});
+ }catch(e){next(e);}
+});
