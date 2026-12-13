@@ -26,17 +26,11 @@ workspaceRouter.post('/workspace/track',wrap(async(req,res)=>{
  const d=await track(v.id);const {id:domainId,...fields}=v;check(await db.from('domains').update(fields).eq('id',domainId));await log(req,d.event_id,'TRACK_UPDATED',{domainId});res.json({ok:true});
 }));
 workspaceRouter.post('/workspace/checkpoint',wrap(async(req,res)=>{
- const v=z.object({domain_id:id,week:z.number().int().min(1).max(100),title:short,description:long,published:z.boolean(),due_at:date}).strict().parse(req.body);const d=await track(v.domain_id);
- check(await db.from('checkpoints').upsert(v,{onConflict:'domain_id,week'}));await log(req,d.event_id,'CHECKPOINT_SAVED',{domainId:d.id,week:v.week});res.json({ok:true});
-}));
-workspaceRouter.post('/workspace/resource',wrap(async(req,res)=>{
- const v=z.object({id:id.optional(),checkpoint_id:id,title:short,kind:z.enum(['PDF','VIDEO','LINK','TASK']),url:z.string().url().refine(s=>s.startsWith('https://')),position:z.number().int().min(0)}).strict().parse(req.body);
- const c=await db.from('checkpoints').select('domain_id').eq('id',v.checkpoint_id).single();check(c);const d=await track(c.data!.domain_id);
- if(v.id){const {id:rid,...fields}=v;const r=await db.from('checkpoint_resources').update(fields).eq('id',rid).eq('checkpoint_id',v.checkpoint_id).select('id').single();check(r);}else check(await db.from('checkpoint_resources').insert(v));
- await log(req,d.event_id,'RESOURCE_SAVED',{checkpointId:v.checkpoint_id});res.json({ok:true});
-}));
-workspaceRouter.post('/workspace/resource/remove',wrap(async(req,res)=>{
- const v=z.object({id,checkpoint_id:id}).strict().parse(req.body);const c=await db.from('checkpoints').select('domain_id').eq('id',v.checkpoint_id).single();check(c);const d=await track(c.data!.domain_id);check(await db.from('checkpoint_resources').delete().eq('id',v.id).eq('checkpoint_id',v.checkpoint_id));await log(req,d.event_id,'RESOURCE_REMOVED',v);res.json({ok:true});
+ const v=z.object({domain_id:id,week:z.number().int().min(1).max(100),resource_url:z.string().trim().max(4000).url().refine(s=>/^https?:\/\//i.test(s)).nullable(),published:z.boolean()}).strict().parse(req.body);
+ if(v.published&&!v.resource_url)throw new AppError('Add the weekly resource link before publishing.',400,'LINK_REQUIRED');
+ const d=await track(v.domain_id);
+ check(await db.from('checkpoints').upsert({...v,title:'Week '+v.week,description:'',due_at:null},{onConflict:'domain_id,week'}));
+ await log(req,d.event_id,'CHECKPOINT_SAVED',{domainId:d.id,week:v.week,published:v.published});res.json({ok:true});
 }));
 workspaceRouter.post('/workspace/announcement',wrap(async(req,res)=>{
  const v=z.object({id:id.optional(),domain_id:id.nullable(),title:short,body:long,published:z.boolean()}).strict().parse(req.body);const e=await event();if(v.domain_id)await track(v.domain_id);const {id:aid,...fields}=v;
