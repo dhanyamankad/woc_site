@@ -24,9 +24,10 @@
         const data=Array.isArray(window.wocCheckpointVisual)?window.wocCheckpointVisual:[];
         const selected=data.find(w=>w.id===window.wocVaultSelected);
         for(const [i,b] of [...weeks.querySelectorAll('button')].entries()){
-          b.classList.toggle('is-complete',Boolean(data[i]?.completed));
+          b.classList.remove('is-complete');
+          b.classList.toggle('is-available',Boolean(data[i]));
           const sub=b.querySelector('small');
-          if(sub)sub.textContent=data[i]?.completed?'Completed ✓':data[i]?.id===selected?.id?'Current discovery':'Available';
+          if(sub)sub.textContent=data[i]?.id===selected?.id?'Selected week':'Available';
         }
         const links=[...resources.querySelectorAll('a.vault-resource')];
         if(selected){
@@ -48,7 +49,7 @@
             empty.textContent='MSTC has not published the weekly link yet.';
             resources.replaceChildren(empty);
           }
-          status.textContent=selected.completed?'✦ CHECKPOINT VERIFIED · YOUR LANTERN IS LIT':'CHECKPOINT COMPLETION · VERIFIED BY MSTC';
+          status.textContent='✦ WEEKLY RESOURCES · PUBLISHED BY MSTC';
         } else {
           status.textContent='YOUR FIELD GUIDE UPDATES WHEN MSTC PUBLISHES CONTENT';
         }
