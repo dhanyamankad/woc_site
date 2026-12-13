@@ -16,14 +16,32 @@ begin
  end loop;
 end; $$;
 
--- Serialize individual allocation updates with bulk operations using the event row.
-create function public.lock_participant_event() returns trigger language plpgsql set search_path='' as $$
+create or replace function public.admin_update_participant(p_admin uuid,p_id uuid,p_revision integer,p_name text,p_year text,p_status text,p_domain uuid,p_preferences uuid[],p_archive boolean)
+returns jsonb language plpgsql security invoker set search_path='' as $
+declare old_p public.participants%rowtype; new_p public.participants%rowtype; old_prefs jsonb; new_prefs jsonb; domain_name text;
 begin
- perform 1 from public.events where id=new.event_id for update;
- return new;
-end; $$;
--- The batch locks the event before checking capacity. Individual writes use the
--- same lock via their RPC (see replacement below); no participant trigger is installed.
+ if not exists(select 1 from public.user_roles where user_id=p_admin and role='ADMIN') then raise exception 'FORBIDDEN' using errcode='42501'; end if;
+ perform 1 from public.events where active for update;
+ select p.* into old_p from public.participants p join public.events e on e.id=p.event_id where p.id=p_id and e.active for update of p;
+ if not found then raise exception 'PARTICIPANT_NOT_FOUND' using errcode='P0002'; end if;
+ if old_p.revision<>p_revision then raise exception 'STALE_REVISION' using errcode='40001'; end if;
+ if p_name is null or char_length(trim(p_name)) not between 1 and 120 or p_year is null or p_year not in ('FIRST','SECOND','THIRD','FINAL','MASTERS') or p_status is null or p_status not in ('PENDING','APPROVED','REJECTED') or p_archive is null then raise exception 'INVALID_DETAILS' using errcode='22023'; end if;
+ if p_preferences is null or cardinality(p_preferences) not between 3 and 4 or (select count(distinct x) from unnest(p_preferences) x)<>cardinality(p_preferences) or (select count(*) from public.domains where event_id=old_p.event_id and id=any(p_preferences))<>cardinality(p_preferences) then raise exception 'INVALID_PREFERENCES' using errcode='22023'; end if;
+ if p_domain is not null and (p_status<>'APPROVED' or p_archive or not exists(select 1 from public.domains where event_id=old_p.event_id and id=p_domain)) then raise exception 'INVALID_ALLOCATION' using errcode='22023'; end if;
+ select coalesce(jsonb_agg(domain_id order by preference_rank),'[]'::jsonb) into old_prefs from public.domain_preferences where participant_id=p_id;
+ update public.participants set full_name=trim(p_name),academic_year=p_year,application_status=p_status,current_domain_id=p_domain,
+ archived_at=case when p_archive then coalesce(old_p.archived_at,now()) else null end,revision=revision+1 where id=p_id returning * into new_p;
+ delete from public.domain_preferences where participant_id=p_id;
+ insert into public.domain_preferences(participant_id,event_id,domain_id,preference_rank)
+ select p_id,old_p.event_id,x.id,x.ord::integer from unnest(p_preferences) with ordinality x(id,ord);
+ new_prefs=to_jsonb(p_preferences);
+ insert into public.participant_audit(participant_id,admin_id,before_state,after_state) values(p_id,p_admin,to_jsonb(old_p)||jsonb_build_object('preferences',old_prefs),to_jsonb(new_p)||jsonb_build_object('preferences',new_prefs));
+ if old_p.current_domain_id is distinct from new_p.current_domain_id then
+ select name into domain_name from public.domains where id=new_p.current_domain_id;
+ insert into public.participant_notifications(participant_id,message) values(p_id,case when domain_name is null then 'Your track allocation has been removed. Check Mission Control for updates.' else 'Your assigned track is now '||domain_name||'. Visit your Knowledge Vault for updated resources.' end);
+ end if;
+ return to_jsonb(new_p);
+end; $;
 
 create function public.admin_bulk_participants(p_admin uuid,p_event uuid,p_changes jsonb)
 returns integer language plpgsql security invoker set search_path='' as $$
@@ -59,7 +77,6 @@ begin
  end loop;
  return n;
 end; $$;
-drop function public.lock_participant_event();
 revoke all on function public.admin_set_capacities(uuid,uuid,jsonb),public.admin_bulk_participants(uuid,uuid,jsonb) from public,anon,authenticated;
 grant execute on function public.admin_set_capacities(uuid,uuid,jsonb),public.admin_bulk_participants(uuid,uuid,jsonb) to service_role;
 commit;
