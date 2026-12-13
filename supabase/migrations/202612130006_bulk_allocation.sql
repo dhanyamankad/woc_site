@@ -17,7 +17,7 @@ begin
 end; $$;
 
 create or replace function public.admin_update_participant(p_admin uuid,p_id uuid,p_revision integer,p_name text,p_year text,p_status text,p_domain uuid,p_preferences uuid[],p_archive boolean)
-returns jsonb language plpgsql security invoker set search_path='' as $
+returns jsonb language plpgsql security invoker set search_path='' as $participant_update$
 declare old_p public.participants%rowtype; new_p public.participants%rowtype; old_prefs jsonb; new_prefs jsonb; domain_name text;
 begin
  if not exists(select 1 from public.user_roles where user_id=p_admin and role='ADMIN') then raise exception 'FORBIDDEN' using errcode='42501'; end if;
@@ -41,7 +41,7 @@ begin
  insert into public.participant_notifications(participant_id,message) values(p_id,case when domain_name is null then 'Your track allocation has been removed. Check Mission Control for updates.' else 'Your assigned track is now '||domain_name||'. Visit your Knowledge Vault for updated resources.' end);
  end if;
  return to_jsonb(new_p);
-end; $;
+end; $participant_update$;
 
 create function public.admin_bulk_participants(p_admin uuid,p_event uuid,p_changes jsonb)
 returns integer language plpgsql security invoker set search_path='' as $$
