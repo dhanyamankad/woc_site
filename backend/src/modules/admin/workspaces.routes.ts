@@ -26,7 +26,7 @@ workspaceRouter.post('/workspace/track',wrap(async(req,res)=>{
  const d=await track(v.id);const {id:domainId,...fields}=v;check(await db.from('domains').update(fields).eq('id',domainId));await log(req,d.event_id,'TRACK_UPDATED',{domainId});res.json({ok:true});
 }));
 workspaceRouter.post('/workspace/checkpoint',wrap(async(req,res)=>{
- const v=z.object({domain_id:id,week:z.number().int().min(1).max(100),resource_url:z.string().trim().max(4000).url().refine(s=>/^https?:\/\//i.test(s)).nullable(),published:z.boolean()}).strict().parse(req.body);
+ const v=z.object({domain_id:id,week:z.number().int().min(1).max(100),resource_url:z.string().trim().max(4000).url().refine(s=>/^https?:\/\//.test(s)).nullable(),published:z.boolean()}).strict().parse(req.body);
  if(v.published&&!v.resource_url)throw new AppError('Add the weekly resource link before publishing.',400,'LINK_REQUIRED');
  const d=await track(v.domain_id);
  check(await db.from('checkpoints').upsert({...v,title:'Week '+v.week,description:'',due_at:null},{onConflict:'domain_id,week'}));
