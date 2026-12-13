@@ -36,7 +36,7 @@ adminRouter.get('/participants', authenticate, requireAdmin, async (_req,res,nex
     // Explicit pagination avoids the default PostgREST 1000-row limit.
     for(let offset=0;;offset+=500){
       const {data,error}=await supabaseAdmin.from('participants')
-        .select('id,full_name,academic_year,application_status,current_domain_id,created_at,profiles!participants_user_id_fkey(email),domain_preferences(preference_rank,domain_id)')
+        .select('id,full_name,academic_year,application_status,current_domain_id,created_at,archived_at,revision,profiles!participants_user_id_fkey(email),domain_preferences(preference_rank,domain_id)')
         .eq('event_id',event.id).order('created_at',{ascending:false}).order('id').range(offset,offset+499);
       if(error)throw new AppError('Unable to load participant directory.',503,'ADMIN_DATA_UNAVAILABLE');
       participants.push(...(data??[]));
@@ -56,4 +56,34 @@ adminRouter.post('/registration', authenticate, requireAdmin, async(req,res,next
     if(!data)throw new AppError('Active event changed. Refresh and try again.',409,'EVENT_CHANGED');
     res.set('Cache-Control','no-store').json({event:data});
   }catch(error){next(error);}
+});
+
+const participantEdit=z.object({revision:z.number().int().nonnegative(),name:z.string().trim().min(1).max(120),academicYear:z.enum(['FIRST','SECOND','THIRD','FINAL','MASTERS']),status:z.enum(['PENDING','APPROVED','REJECTED']),domainId:z.string().uuid().nullable(),preferences:z.array(z.string().uuid()).min(3).max(4),archived:z.boolean()}).strict();
+function checkWrite(req:Request){if(req.get('origin')!==new URL(env.appOrigin).origin||!req.is('application/json'))throw new AppError('Invalid request origin or content type.',403,'INVALID_ORIGIN');}
+async function activeParticipant(id:string){
+ const {data,error}=await supabaseAdmin.from('participants').select('id,events!inner(active)').eq('id',id).eq('events.active',true).maybeSingle();
+ if(error)throw new AppError('Unable to verify participant.',503,'ADMIN_DATA_UNAVAILABLE');
+ if(!data)throw new AppError('Participant not found.',404,'NOT_FOUND');
+}
+adminRouter.get('/participants/:id',async(req,res,next)=>{
+ try{
+ const id=z.string().uuid().parse(req.params.id);await activeParticipant(id);
+ const [notes,audit,progress]=await Promise.all([
+ supabaseAdmin.from('participant_notes').select('id,body,created_at,profiles!participant_notes_admin_id_fkey(email)').eq('participant_id',id).order('created_at',{ascending:false}),
+ supabaseAdmin.from('participant_audit').select('id,created_at,before_state,after_state,profiles!participant_audit_admin_id_fkey(email)').eq('participant_id',id).order('created_at',{ascending:false}),
+ supabaseAdmin.from('checkpoint_progress').select('completed_at,domain_id,checkpoints(title,week)').eq('participant_id',id).order('completed_at',{ascending:false})]);
+ if(notes.error||audit.error||progress.error)throw new AppError('Unable to load participant history.',503,'ADMIN_DATA_UNAVAILABLE');
+ res.json({notes:notes.data,audit:audit.data,progress:progress.data});
+ }catch(e){next(e);}
+});
+adminRouter.post('/participants/:id',async(req,res,next)=>{
+ try{checkWrite(req);const id=z.string().uuid().parse(req.params.id),v=participantEdit.parse(req.body);
+ const {data,error}=await supabaseAdmin.rpc('admin_update_participant',{p_admin:req.auth!.user.id,p_id:id,p_revision:v.revision,p_name:v.name,p_year:v.academicYear,p_status:v.status,p_domain:v.domainId,p_preferences:v.preferences,p_archive:v.archived});
+ if(error){if(error.code==='40001')throw new AppError('Participant changed. Refresh before saving.',409,'STALE_REVISION');if(error.code==='22023')throw new AppError('Invalid participant details or allocation.',400,'VALIDATION_ERROR');if(error.code==='42501')throw new AppError('Administrator access required.',403,'FORBIDDEN');if(error.code==='P0002')throw new AppError('Participant not found.',404,'NOT_FOUND');throw new AppError('Unable to save participant.',500,'ADMIN_SAVE_FAILED');}res.json({participant:data});
+ }catch(e){next(e);}
+});
+adminRouter.post('/participants/:id/notes',async(req,res,next)=>{
+ try{checkWrite(req);const id=z.string().uuid().parse(req.params.id),v=z.object({body:z.string().trim().min(1).max(4000)}).strict().parse(req.body);await activeParticipant(id);
+ const {error}=await supabaseAdmin.from('participant_notes').insert({participant_id:id,admin_id:req.auth!.user.id,body:v.body});if(error)throw new AppError('Unable to save note.',500,'ADMIN_SAVE_FAILED');res.status(201).json({ok:true});
+ }catch(e){next(e);}
 });
