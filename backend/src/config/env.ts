@@ -6,6 +6,7 @@ dotenv.config({ path: path.resolve(process.cwd(), '.env') });
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   APP_ORIGIN: z.string().url().default('http://localhost:3000'),
   FRONTEND_HTML_PATH: z.string().default('../woc_2.4.html'),
@@ -34,6 +35,7 @@ const envSchema = z.object({
 export interface AppConfig {
   nodeEnv: 'development' | 'test' | 'production';
   port: number;
+  trustProxyHops: number;
   appOrigin: string;
   frontendHtmlPath: string;
   supabaseUrl: string;
@@ -70,9 +72,16 @@ export function loadConfig(rawEnv: NodeJS.ProcessEnv = process.env): AppConfig {
   const isGoogleClientIdConfigured =
     trimmedGoogleClientId.length > 0 && !trimmedGoogleClientId.startsWith('your-');
 
+  if(parsed.NODE_ENV==='production'){
+    if(new URL(parsed.APP_ORIGIN).protocol!=='https:')throw new Error('Production APP_ORIGIN must use HTTPS.');
+    if(parsed.COOKIE_SECURE===false)throw new Error('Production cookies must be secure.');
+    if(parsed.SUPABASE_ANON_KEY.startsWith('placeholder')||parsed.SUPABASE_SERVICE_ROLE_KEY.startsWith('placeholder')||!isGoogleClientIdConfigured)throw new Error('Production credentials must be configured.');
+  }
+  if(parsed.COOKIE_SAME_SITE==='none'&&!(parsed.COOKIE_SECURE??parsed.NODE_ENV==='production'))throw new Error('SameSite=None requires secure cookies.');
   return {
     nodeEnv: parsed.NODE_ENV,
     port: parsed.PORT,
+    trustProxyHops: parsed.TRUST_PROXY_HOPS,
     appOrigin: parsed.APP_ORIGIN,
     frontendHtmlPath: path.resolve(process.cwd(), parsed.FRONTEND_HTML_PATH),
     supabaseUrl: parsedSupabaseUrl.origin,
