@@ -72,6 +72,8 @@ async function syncProfileAndLoadContext(supabaseUser: User): Promise<{
     throw new AppError('Failed to synchronize user profile.', 500, 'PROFILE_SYNC_FAILED');
   }
 
+  const invite = await supabaseAdmin.rpc('claim_admin_invite', {p_user: supabaseUser.id});
+  if(invite.error) throw new AppError('Unable to verify administrator invitation.',503,'INVITE_CHECK_FAILED');
   // Ensure default PARTICIPANT role exists without escalating privileges.
   const { data: roleRows, error: rolesErr } = await supabaseAdmin
     .from('user_roles')
