@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import express, { Express, Request, Response } from 'express';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
@@ -97,7 +98,11 @@ export function createApp(): Express {
     });
   });
 
-  // Serve the existing, unmodified woc_2.4.html on the same origin.
+  // Version-controlled UI modules overlay the stable scene entry point.
+  const uiDir = path.resolve(process.cwd(), '../frontend');
+  app.get('/ui/vault.css', (_req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(uiDir, 'vault.css')); });
+  app.get('/ui/vault.js', (_req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(uiDir, 'vault.js')); });
+  // Serve the stable HTML on the same origin.
   const serveFrontend = (_req: Request, res: Response) => {
     if (!fs.existsSync(env.frontendHtmlPath)) {
       res.status(404).json({
@@ -106,7 +111,10 @@ export function createApp(): Express {
       });
       return;
     }
-    res.sendFile(env.frontendHtmlPath);
+    const html = fs.readFileSync(env.frontendHtmlPath, 'utf8');
+    const ui = '<link rel="stylesheet" href="/ui/vault.css"><script src="/ui/vault.js" defer></script>';
+    res.set('Cache-Control', 'no-store');
+    res.type('html').send(html.replace(/<\/body>/i, ui + '</body>'));
   };
 
   app.get('/', serveFrontend);
