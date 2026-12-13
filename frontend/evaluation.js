@@ -6,22 +6,14 @@ const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.te
 const cards=new Map();
 let selectedStage='MID';
 function bindCards(){
- for(const [stage,title] of [['MID','mid evaluation'],['FINAL','final evaluation']]){
+ for(const [stage,index] of [['MID',0],['FINAL',1]]){
  if(cards.has(stage)&&cards.get(stage).card.isConnected)continue;
- const heading=[...world.querySelectorAll('h2,h3,h4,h5,strong,b,span,div,p')].find(n=>n.textContent.trim().toLowerCase()===title);
- if(!heading)continue;
- let card=heading.parentElement;
- while(card&&card!==world&&!([...card.querySelectorAll('*')].some(n=>n.children.length===0&&n.textContent.trim().toLowerCase()==='not announced')))card=card.parentElement;
- if(!card||card===world||card.querySelectorAll('h2,h3,h4,h5,strong,b').length>8)continue;
- const original=[...card.querySelectorAll('*')].find(n=>n.children.length===0&&n.textContent.trim().toLowerCase()==='not announced');
- if(!original)continue;
- original.hidden=true;original.style.display='none';
- const action=el('button','Not announced','evaluation-card-action');action.type='button';action.disabled=true;
- const clock=el('small','','evaluation-card-clock');clock.hidden=true;
- original.after(action,clock);card.classList.add('evaluation-live-card');
- action.onclick=e=>{e.stopPropagation();openStage(stage);};
- card.addEventListener('click',e=>{if(e.target===action||action.disabled||e.target.closest('a,button,input'))return;openStage(stage);});
- cards.set(stage,{card,action,clock,original});
+ const card=world.querySelectorAll('.eval-actions > button')[index];
+ const action=card?.querySelector('.eval-state');if(!card||!action)continue;
+ const clock=el('small','','evaluation-card-clock');clock.hidden=true;card.append(clock);
+ card.classList.add('evaluation-live-card');
+ card.addEventListener('click',()=>{if(!card.disabled)openStage(stage);});
+ cards.set(stage,{card,action,clock});
  }
 }
 const dialog=el('dialog',null,'evaluation-dialog');dialog.setAttribute('aria-label','Evaluation Arena');document.body.append(dialog);
@@ -40,7 +32,7 @@ function updatePortal(){
  const st=w?state(w):data&&!data.eligible?'LOCKED':'UNANNOUNCED';
  const labels={OPEN:'Submit evaluation ↗',SUBMITTED:'✓ Submitted · View receipt',UPCOMING:'Upcoming',CLOSED:'Closed',UNSCHEDULED:'Awaiting schedule',LOCKED:'Track allocation required',UNANNOUNCED:'Not announced'};
  if(action.textContent!==labels[st])action.textContent=labels[st];
- action.disabled=!['OPEN','SUBMITTED'].includes(st);
+ card.disabled=!['OPEN','SUBMITTED'].includes(st);action.classList.add('evaluation-card-action');
  card.classList.toggle('evaluation-card-open',st==='OPEN');
  card.classList.toggle('evaluation-card-submitted',st==='SUBMITTED');
  const time=st==='OPEN'?'Closes in '+countdown(w.closes_at):st==='UPCOMING'?'Opens in '+countdown(w.opens_at):'';
