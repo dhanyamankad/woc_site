@@ -12,9 +12,14 @@ if(missionAnchor)missionAnchor.after(mission);else world.append(mission);
 if(labAnchor)labAnchor.after(lab);else world.append(lab);
 const button=el('button','Winter dispatches','world-dispatch-button');button.type='button';button.hidden=true;world.append(button);
 const dialog=el('dialog',null,'world-dispatch-dialog');document.body.append(dialog);
-let data=null, seq=0, signed=false, account=null, timer=null;
+let data=null, seq=0, signed=false, account=null, timer=null, savingRead=false;
+const feedback=el('p','','world-dispatch-feedback');feedback.setAttribute('role','status');feedback.hidden=true;world.append(feedback);let feedbackTimer;
+function announce(message){feedback.textContent=message;feedback.hidden=false;clearTimeout(feedbackTimer);feedbackTimer=setTimeout(()=>{feedback.hidden=true;},4500);}
+function updateBadge(){const unread=(data?.notifications||[]).filter(x=>!x.read_at).length;button.textContent='✦ Winter dispatches'+(unread?' · '+unread+' unread':'');}
+dialog.setAttribute('aria-label','Winter dispatches');
+dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();});
 const native=window.fetch;
-function clear(){seq++;data=null;mission.replaceChildren();lab.replaceChildren();button.hidden=true;dialog.replaceChildren();if(dialog.open)dialog.close();}
+function clear(){seq++;data=null;savingRead=false;feedback.hidden=true;mission.replaceChildren();lab.replaceChildren();button.hidden=true;dialog.replaceChildren();if(dialog.open)dialog.close();}
 function heading(parent,title,body){parent.append(el('h3',title));if(body)parent.append(el('p',body,'world-live-muted'));}
 function statusText(d){if(d.status==='ARCHIVED')return 'Your registration has been archived. Contact MSTC for assistance.';if(d.status==='REJECTED')return 'Your application was not approved. Learning resources are unavailable. Contact MSTC for clarification.';if(d.status==='PENDING')return 'Your application is under review. Your assigned track will appear once MSTC completes allocation.';return d.track?'You have been assigned to '+d.track.name+'. Your weekly resources are in the Knowledge Vault.':'Your application is approved. Track allocation is pending.';}
 function render(){
@@ -25,9 +30,26 @@ function render(){
  else heading(lab,'Track resources locked','Mentors, projects and track community links become available after approval and allocation.');
  const unread=(d.notifications||[]).filter(x=>!x.read_at).length;button.textContent='✦ Winter dispatches'+(unread?' · '+unread+' unread':'');button.hidden=false;
 }
-async function refresh(){if(!signed)return;const token=++seq;try{const r=await native.call(window,'/api/world',{cache:'no-store'});if(token!==seq)return;if(!r.ok)throw Error('Unable to refresh expedition');const d=await r.json();if(token!==seq)return;data=d;render();}catch(e){if(token!==seq)return;clear();mission.append(el('p','Unable to load live expedition details. Use Refresh to try again.','world-live-muted'));}}
-function dispatches(){if(!data?.registered)return;dialog.replaceChildren();const header=el('header',null,'dispatch-header');header.append(el('h2','Winter dispatches'));const close=el('button','Close ×');close.type='button';close.onclick=()=>dialog.close();header.append(close);dialog.append(header);heading(dialog,'Announcements');const a=data.announcements||[];if(!a.length)dialog.append(el('p','No announcements yet.','world-live-muted'));for(const item of a){const card=el('article',null,'world-live-card');card.append(el('strong',item.title),el('small',(item.domain_id?'Track announcement':'MSTC announcement')+' · '+fmt(item.created_at)),el('p',item.body));dialog.append(card);}heading(dialog,'Personal notifications');const ns=data.notifications||[];if(!ns.length)dialog.append(el('p','No personal notifications yet.','world-live-muted'));for(const item of ns){const card=el('article',null,'world-live-card');card.append(el('strong',item.read_at?'Track update':'New track update'),el('small',fmt(item.created_at)),el('p',item.message));dialog.append(card);}const ids=ns.filter(x=>!x.read_at).map(x=>x.id);if(ids.length){const read=el('button','Mark notifications as read');read.type='button';read.onclick=async()=>{read.disabled=true;try{const r=await native.call(window,'/api/world/read',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids})});if(!r.ok)throw Error();await refresh();if(dialog.open)dispatches();}catch{read.textContent='Could not save — retry';read.disabled=false;}};dialog.append(read);}if(!dialog.open)dialog.showModal();}
-button.onclick=async()=>{await refresh();dispatches();};
+async function refresh(){if(!signed||savingRead)return;const token=++seq;try{const r=await native.call(window,'/api/world',{cache:'no-store'});if(token!==seq)return;if(!r.ok)throw Error('Unable to refresh expedition');const d=await r.json();if(token!==seq)return;data=d;render();}catch(e){if(token!==seq)return;clear();mission.append(el('p','Unable to load live expedition details. Use Refresh to try again.','world-live-muted'));}}
+function dispatches(){if(!data?.registered)return;dialog.replaceChildren();const header=el('header',null,'dispatch-header');header.append(el('h2','Winter dispatches'));const close=el('button','Close ×','dispatch-close');close.type='button';close.onclick=()=>dialog.close();header.append(close);dialog.append(header);heading(dialog,'Announcements');const a=data.announcements||[];if(!a.length)dialog.append(el('p','No announcements yet.','world-live-muted'));for(const item of a){const card=el('article',null,'world-live-card');card.append(el('strong',item.title),el('small',(item.domain_id?'Track announcement':'MSTC announcement')+' · '+fmt(item.created_at)),el('p',item.body));dialog.append(card);}heading(dialog,'Personal notifications');const ns=data.notifications||[];if(!ns.length)dialog.append(el('p','No personal notifications yet.','world-live-muted'));for(const item of ns){const card=el('article',null,'world-live-card');card.append(el('strong',item.read_at?'Track update':'New track update'),el('small',fmt(item.created_at)),el('p',item.message));dialog.append(card);}const ids=ns.filter(x=>!x.read_at).map(x=>x.id);
+const footer=el('footer',null,'dispatch-footer');
+const done=el('button','Done');done.type='button';done.onclick=()=>dialog.close();footer.append(done);
+if(ids.length){const read=el('button','Mark as read & close','dispatch-read');read.type='button';read.disabled=savingRead;read.onclick=async()=>{
+ if(savingRead)return;
+ const owner=account, marked=new Set(ids), stamp=new Date().toISOString();
+ savingRead=true;seq++;
+ data.notifications=(data.notifications||[]).map(n=>marked.has(n.id)?{...n,read_at:stamp}:n);
+ updateBadge();dialog.close();
+ try{
+ const r=await native.call(window,'/api/world/read',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids}),signal:AbortSignal.timeout(12000)});
+ if(!r.ok)throw Error('Save failed');
+ }catch{
+ if(account===owner&&data){data.notifications=(data.notifications||[]).map(n=>marked.has(n.id)&&n.read_at===stamp?{...n,read_at:null}:n);updateBadge();announce('Could not confirm read status. Open dispatches to retry.');}
+ }finally{if(account===owner){savingRead=false;}}
+ };footer.append(read);}
+ dialog.append(footer);
+ if(!dialog.open){dialog.showModal();dialog.scrollTop=0;}}
+button.onclick=()=>{dispatches();if(!savingRead)refresh();};
 function setUser(u){const id=u?.id||null;if(id!==account)clear();account=id;signed=!!id;if(signed)refresh();}
 window.fetch=async function(input,init){const r=await native.call(this,input,init);try{const u=new URL(typeof input==='string'||input instanceof URL?input:input.url,location.href);if(u.origin===location.origin){if(u.pathname==='/api/logout'){setUser(null);}else if(['/api/session','/api/login','/api/auth/refresh'].includes(u.pathname)){if(r.ok)r.clone().json().then(x=>setUser(x.user)).catch(()=>{});else if(r.status===401||r.status===403)setUser(null);}else if(u.pathname==='/api/register'&&r.ok)refresh();}}catch{}return r;};
 $('worldRefresh')?.addEventListener('click',()=>{setTimeout(refresh,350);});
