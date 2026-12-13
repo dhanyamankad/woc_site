@@ -63,3 +63,72 @@ body.no3d .shade{background:radial-gradient(ellipse at 70% 15%,#3c567c 0%,transp
 }
 @media(max-width:360px){#newWorld .private-nav button{font-size:9px!important}body>main .copy{padding:12px}#newWorld .private-copy{padding:14px 11px}}
 @media(prefers-reduced-motion:reduce){#newWorld *,body>main *{scroll-behavior:auto!important}}
+
+body.mobile-tour #mobileTourCanvas {
+  position: fixed !important;
+  top: 60px !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 52vh !important;
+  z-index: 0 !important;
+  pointer-events: none;
+}
+
+body.mobile-tour > main {
+  position: relative;
+  z-index: 2;
+}
+
+body.mobile-tour > main .chapter,
+body.mobile-tour > main .chapter:first-child {
+  min-height: 100svh;
+}
+
+body.mobile-tour > main .stage {
+  position: relative;
+  min-height: 100svh;
+  box-sizing: border-box;
+  padding: 58svh 6vw 32px;
+  display: flex;
+  align-items: flex-end;
+}
+
+body.mobile-tour > main .copy {
+  width: 100%;
+  max-width: 100%;
+  background: #101c35f5;
+  padding: 22px 18px;
+  border: 1px solid #a8f3dc35;
+  border-radius: 16px;
+  box-shadow: 0 12px 35px #0003;
+}
+
+body.mobile-tour > main .welcome h1 {
+  font-size: clamp(42px, 12vw, 60px);
+  line-height: .95;
+}
+
+body.mobile-tour > main .welcome h1 span {
+  display: inline;
+  margin-right: .15em;
+}
+
+body.mobile-tour > main .track h2 {
+  font-size: clamp(30px, 9vw, 44px);
+}
+
+body.mobile-tour > main .register .stage {
+  padding: 58svh 4vw 30px;
+}
+
+body.mobile-tour .shade {
+  display: none;
+}
+
+body.mobile-tour.no3d > main .stage {
+  padding-top: 100px;
+}
+
+body.mobile-tour.no3d {
+  background: linear-gradient(160deg,#292758,#103735);
+}

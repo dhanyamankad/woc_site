@@ -135,7 +135,7 @@ export function createApp(): Express {
   app.get('/ui/vault.js', (_req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(uiDir, 'vault.js')); });
   app.get('/ui/loading.css', (_req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(uiDir, 'loading.css')); });
   app.get('/ui/loading.js', (_req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(uiDir, 'loading.js')); });
-  for(const file of ['world-content.js','world-content.css','evaluation.js','evaluation.css','mobile.css']) {
+  for(const file of ['mobile-tour.js','world-content.js','world-content.css','evaluation.js','evaluation.css','mobile.css']) {
     app.get('/ui/'+file, (_req,res)=>{res.set('Cache-Control','no-store');res.sendFile(path.join(uiDir,file));});
   }
   app.get('/ui/notifications.js', (_req,res) => { res.set('Cache-Control','no-store'); res.sendFile(path.join(uiDir,'notifications.js')); });
@@ -166,7 +166,7 @@ export function createApp(): Express {
   });
   // Serve the stable HTML on the same origin.
   let frontendCache: {mtime:number;size:number;html:string}|undefined;
-  const serveFrontend = (_req: Request, res: Response) => {
+  const serveFrontend = (req: Request, res: Response) => {
     if (!fs.existsSync(env.frontendHtmlPath)) {
       res.status(404).json({
         error: 'Frontend HTML file not found.',
@@ -178,7 +178,30 @@ export function createApp(): Express {
     if(!frontendCache||frontendCache.mtime!==stat.mtimeMs||frontendCache.size!==stat.size){
       frontendCache={mtime:stat.mtimeMs,size:stat.size,html:upgradeMobileFrontend(upgradeRegistrationFrontend(fs.readFileSync(env.frontendHtmlPath,'utf8')))};
     }
-    const html=frontendCache.html;
+    let html=frontendCache.html;
+    const mobile=/iPhone|iPad|iPod|Android|Mobile/i.test(
+      req.get('user-agent') || ''
+    );
+
+    if(mobile){
+      html=html.replace(
+        /<script type="module">\s*const status=document\.querySelector[\s\S]*?<\/script>/,
+        '<script type="module" src="/ui/mobile-tour.js"></script>'
+      );
+
+      html=html.replace(
+        /<body([^>]*)>/i,
+        '<body$1><script>document.body.classList.add("mobile-tour")</script>'
+      );
+
+      // Avoid starting a second heavy WebGL world on mobile.
+      html=html.replace(
+        'async function build(){const T=await import',
+        'async function build(){world.classList.add("lodge-fallback");return;const T=await import'
+      );
+    }
+
+    res.vary('User-Agent');
     const ui = '<link rel="stylesheet" href="/ui/vault.css"><script src="/ui/vault.js" defer></script><link rel="stylesheet" href="/ui/world-content.css"><script src="/ui/world-content.js" defer></script><link rel="stylesheet" href="/ui/evaluation.css"><script src="/ui/evaluation.js" defer></script><link rel="stylesheet" href="/ui/mobile.css">';
     res.set('Cache-Control', 'no-store');
     const loading = '<link rel="stylesheet" href="/ui/loading.css"><script src="/ui/loading.js"></script><script src="/ui/admin-entry.js"></script>';
