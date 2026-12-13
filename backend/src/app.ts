@@ -15,6 +15,7 @@ import { authModuleRouter, frontendAuthRouter } from './modules/auth/auth.routes
 import { workspaceRouter } from './modules/admin/workspaces.routes';
 import { adminRouter, requireAdmin } from './modules/admin/admin.routes';
 import { authenticate } from './middleware/authenticate';
+import { worldRouter } from './modules/registration/world.routes';
 import { registrationRouter } from './modules/registration/registration.routes';
 
 export function createApp(): Express {
@@ -98,6 +99,7 @@ export function createApp(): Express {
 
   app.use('/api', frontendAuthRouter);
   app.use('/api', registrationRouter);
+  app.use('/api', worldRouter);
   app.use('/api/auth', authModuleRouter);
 
   app.use('/api/admin', adminRouter);
@@ -117,6 +119,9 @@ export function createApp(): Express {
   app.get('/ui/vault.js', (_req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(uiDir, 'vault.js')); });
   app.get('/ui/loading.css', (_req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(uiDir, 'loading.css')); });
   app.get('/ui/loading.js', (_req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(uiDir, 'loading.js')); });
+  for(const file of ['world-content.js','world-content.css']) {
+    app.get('/ui/'+file, (_req,res)=>{res.set('Cache-Control','no-store');res.sendFile(path.join(uiDir,file));});
+  }
   app.get('/ui/notifications.js', (_req,res) => { res.set('Cache-Control','no-store'); res.sendFile(path.join(uiDir,'notifications.js')); });
   app.get('/ui/admin-entry.js', (_req, res) => {
     res.set('Cache-Control', 'no-store');
@@ -153,7 +158,7 @@ export function createApp(): Express {
       return;
     }
     const html = upgradeRegistrationFrontend(fs.readFileSync(env.frontendHtmlPath, 'utf8'));
-    const ui = '<link rel="stylesheet" href="/ui/vault.css"><script src="/ui/vault.js" defer></script><script src="/ui/notifications.js" defer></script>';
+    const ui = '<link rel="stylesheet" href="/ui/vault.css"><script src="/ui/vault.js" defer></script><link rel="stylesheet" href="/ui/world-content.css"><script src="/ui/world-content.js" defer></script>';
     res.set('Cache-Control', 'no-store');
     const loading = '<link rel="stylesheet" href="/ui/loading.css"><script src="/ui/loading.js"></script><script src="/ui/admin-entry.js"></script>';
     res.type('html').send(html.replace(/<head(?:\s[^>]*)?>/i, match => match + loading).replace(/<\/body>/i, ui + '</body>'));
