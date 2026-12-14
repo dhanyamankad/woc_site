@@ -2,6 +2,41 @@
     const chapters = [...document.querySelectorAll('main .chapter')];
     if (!chapters.length) return;
 
+    // Mobile cinematic world does not have a continuous Santa guide.
+    const mobileCopy = [
+        [/Santa is waiting\. Your winter journey begins here\./gi,
+         'Your winter expedition begins here.'],
+
+        [/Follow Santa into the world of MSTC\./gi,
+         'Step into the immersive world of MSTC.'],
+
+        [/Scroll to follow Santa/gi,
+         'Scroll to explore'],
+
+        [/Follow Santa/gi,
+         'Continue your expedition']
+    ];
+
+    chapters.forEach(chapter => {
+        const walker = document.createTreeWalker(
+            chapter,
+            NodeFilter.SHOW_TEXT
+        );
+
+        let node;
+
+        while ((node = walker.nextNode())) {
+            if (node.parentElement.closest('script,style')) continue;
+
+            for (const [pattern, replacement] of mobileCopy) {
+                node.nodeValue = node.nodeValue.replace(
+                    pattern, replacement
+                );
+            }
+        }
+    });
+
+
     const assets = [
         'exterior',
         'entrance',
@@ -136,6 +171,89 @@
         attributes: true,
         attributeFilter: ['class']
     });
+
+
+    async function prepareCinematicWorld() {
+        const privateAssets = [
+            'private-arrival',
+            'private-mission',
+            'private-workshop',
+            'private-knowledge',
+            'private-evaluation',
+            'private-library',
+            'sculpture-compass',
+            'sculpture-workshop',
+            'sculpture-book',
+            'sculpture-trophy',
+            'sculpture-python',
+            'sculpture-aiml',
+            'sculpture-backend',
+            'sculpture-system-design'
+        ];
+
+        const publicImages = assets.map((name,index) => {
+            preload(index);
+            return loaded.get(index);
+        });
+
+        // Preload all unique cinematic assets.
+        const extraImages = privateAssets.map(name => {
+            const img = new Image();
+            img.decoding = 'async';
+            img.src = `/ui/assets/mobile/${name}.webp`;
+            return img;
+        });
+
+        const images = [...publicImages, ...extraImages];
+
+        // Retain references to the prepared assets.
+        window.wocPreparedImages = images;
+
+        let completed = 0;
+
+        window.wocLoading?.stage(
+            `Preparing cinematic assets · 0/${images.length}`
+        );
+
+        async function prepare(img) {
+            try {
+                await img.decode();
+
+                completed++;
+
+                window.wocLoading?.stage(
+                    `Preparing cinematic assets · ${completed}/${images.length}`
+                );
+
+                return true;
+            } catch (error) {
+                console.warn('Asset failed to decode:', img.src);
+                return false;
+            }
+        }
+
+        const results = await Promise.all(
+            images.map(prepare)
+        );
+
+        schedule();
+
+        await new Promise(resolve =>
+            requestAnimationFrame(() =>
+                requestAnimationFrame(resolve)
+            )
+        );
+
+        if (results.every(Boolean)) {
+            window.wocLoading?.ready();
+        } else {
+            window.wocLoading?.fallback(
+                'Winter expedition ready with limited visuals'
+            );
+        }
+    }
+
+    prepareCinematicWorld();
 
     schedule();
 

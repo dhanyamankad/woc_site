@@ -107,11 +107,14 @@ requestAnimationFrame(render)}requestAnimationFrame(render);})();
 <script type="module">
 const status=document.querySelector('#status'),msg=document.querySelector('#message');
 try {
+window.wocLoading?.stage('Loading graphics engine');
 const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js');
+window.wocLoading?.stage('Preparing textures and geometry');
+
 const scene=new T.Scene();scene.background=new T.Color(0x15164a);scene.fog=new T.FogExp2(0x514e83,.0055);
 const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.32;document.body.prepend(renderer.domElement);
 const quality=document.querySelector('#quality');const gl=renderer.getContext();const viewportLimit=gl.getParameter(gl.MAX_VIEWPORT_DIMS);const bufferLimit=gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);let resizeKey='';
-function resizeRender(){const w=innerWidth,h=innerHeight;const q='ultra';const pinch=window.visualViewport?.scale||1;const desired=Math.max(1,devicePixelRatio*pinch)*(q==='ultra'?1.5:q==='high'?1.15:1);const budget=q==='ultra'?18000000:q==='high'?10000000:5000000;const ratio=Math.min(desired,q==='ultra'?4:q==='high'?3:1.75,Math.sqrt(budget/(w*h)),viewportLimit[0]/w,viewportLimit[1]/h,bufferLimit/w,bufferLimit/h);const key=[w,h,ratio].join(':');if(key===resizeKey)return;resizeKey=key;renderer.setPixelRatio(ratio);renderer.setSize(w,h);renderer.domElement.style.width=w+'px';renderer.domElement.style.height=h+'px';const out=renderer.getDrawingBufferSize(new T.Vector2());renderer.domElement.dataset.resolution=`${out.x} × ${out.y}`;}
+function resizeRender(){const w=innerWidth,h=innerHeight;const q='ultra';const pinch=window.visualViewport?.scale||1;const desired=Math.max(1,devicePixelRatio*pinch)*(q==='ultra'?1.1:q==='high'?1.0:1);const budget=q==='ultra'?5000000:q==='high'?3000000:1500000;const ratio=Math.min(desired,q==='ultra'?2:q==='high'?1.5:1.25,Math.sqrt(budget/(w*h)),viewportLimit[0]/w,viewportLimit[1]/h,bufferLimit/w,bufferLimit/h);const key=[w,h,ratio].join(':');if(key===resizeKey)return;resizeKey=key;renderer.setPixelRatio(ratio);renderer.setSize(w,h);renderer.domElement.style.width=w+'px';renderer.domElement.style.height=h+'px';const out=renderer.getDrawingBufferSize(new T.Vector2());renderer.domElement.dataset.resolution=`${out.x} × ${out.y}`;}
 resizeRender();window.visualViewport?.addEventListener('resize',resizeRender);let dprQuery;function watchDPR(){dprQuery=matchMedia(`(resolution: ${devicePixelRatio}dppx)`);dprQuery.addEventListener('change',()=>{resizeRender();watchDPR()},{once:true})}watchDPR();
 const cam=new T.PerspectiveCamera(49,innerWidth/innerHeight,.12,220);
 let seed=93;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}const R=(a,b)=>a+(b-a)*rand();
@@ -291,7 +294,7 @@ const festival=new T.Group();scene.add(festival);const foliage=new T.Icosahedron
 function archFestive(z,width=3.9,base=5.5,rise=2){const g=new T.Group();g.position.z=z;festival.add(g);let pts=[];for(let i=0;i<=60;i++){let a=Math.PI*i/60;pts.push(new T.Vector3(Math.cos(a)*width,base+Math.sin(a)*rise,.18))}mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),60,.10,8,false),greenery[0],0,0,0,g);for(let i=0;i<pts.length;i++){let v=pts[i];for(let j=0;j<3;j++){let o=mesh(foliage,greenery[(i+j)%3],v.x+Math.sin(i*2.2+j)*.12,v.y+Math.cos(i*1.9+j)*.13,v.z+j*.10,g);o.scale.set(.17,.15,.15);o.castShadow=false}if(i%3===0){let o=mesh(ornament,i%6===0?red:gold,v.x,v.y-.13,v.z+.27,g);o.scale.setScalar(.083);o.castShadow=false;let b=mesh(ornament,lamp,v.x+.06,v.y+.09,v.z+.28,g);b.scale.setScalar(.033);b.castShadow=false}}return g}
 function festiveTree(x,z,h){let g=new T.Group();g.position.set(x,.53,z);festival.add(g);mesh(new T.CylinderGeometry(.10,.14,h*.8,12),beam,0,h*.4,0,g);for(let i=0;i<8;i++){let radius=h*.27*(1-i/9),y=h*(.21+i*.087);for(let j=0;j<9;j++){let a=j*2*Math.PI/9+i*.5;let o=mesh(foliage,greenery[(i+j)%3],Math.cos(a)*radius*.54,y,Math.sin(a)*radius*.54,g);o.scale.set(radius*.7,h*.13,radius*.48);o.rotation.y=-a;o.castShadow=false;if(j%3===0){let b=mesh(ornament,(i+j)%2?red:gold,Math.cos(a)*radius*.97,y+.04,Math.sin(a)*radius*.97,g);b.scale.setScalar(.058);b.castShadow=false;let l=mesh(ornament,lamp,Math.cos(a+.25)*radius*.98,y+.08,Math.sin(a+.25)*radius*.98,g);l.scale.setScalar(.027);l.castShadow=false}}}let star=new T.Shape();for(let i=0;i<10;i++){let a=Math.PI/2+i*Math.PI/5,r=i%2?.09:.20;let x=Math.cos(a)*r,y=Math.sin(a)*r;i?star.lineTo(x,y):star.moveTo(x,y)}star.closePath();mesh(new T.ExtrudeGeometry(star,{depth:.045,bevelEnabled:false}),sleighGold,0,h+.09,0,g);return g}
 archFestive(-3.72,1.35,3.28,.55);for(let sign of [-1,1])festiveTree(sign*2.25,-3.20,1.72);for(let i=0;i<5;i++){let z=-5.1-i*14;archFestive(z);for(let sign of [-1,1])festiveTree(sign*3.65,z-1.05,1.65);const light=new T.PointLight(0xffc984,9,5,2);light.position.set(0,5.8,z+.6);festival.add(light);festivalLights.push(light)}
-function updateChristmasTour(){let f=T.MathUtils.smoothstep(assemblyTime,2.0,6.2);festival.visible=f>.01&&progress>2.55;festival.scale.y=Math.max(.001,f);const flight=sm((assemblyTime-2.0)/4.1);arrival.visible=progress<2.8&&assemblyTime>2;arrival.position.set(T.MathUtils.lerp(-20,5.6,flight),T.MathUtils.lerp(16,.15,flight),T.MathUtils.lerp(0,12.6,flight));arrival.rotation.y=T.MathUtils.lerp(.9,-Math.PI*.5,flight);arrival.rotation.z=(1-flight)*Math.sin(flight*Math.PI)*.16;for(let i=0;i<team.length;i++)for(let j=0;j<team[i].legs.length;j++)team[i].legs[j].rotation.x=(1-flight)*Math.sin(motionTime*8+j*Math.PI*.5+i*.4)*.55;const dismount=sm((progress-.35)/.75);rider.g.visible=dismount<.55;guide.g.visible=progress>.60&&flight>.90;let x,z;if(progress<2){x=T.MathUtils.lerp(4.4,.18,sm((progress-.60)/1.4));z=T.MathUtils.lerp(12.0,4.2,sm((progress-.60)/1.4))}else{x=-.15;z=Math.max(-65.5,cam.position.z-3.25)}guide.g.position.set(x,.53,z);let motion=Math.min(1,Math.abs(progress-guidePrevious)*35);guidePrevious=progress;guideWalk+=motion*0.19*motionWeight;const stop=sm((progress-8.8)/.2);guide.g.rotation.y=Math.PI*(1-stop)+current.x*.12*motionWeight;for(let j=0;j<2;j++){let gait=Math.sin(guideWalk+(j?Math.PI:0))*.48*motion*motionWeight;guide.legs[j].rotation.x=gait;guide.arms[j].rotation.x=-gait;}guide.torso.position.y=Math.abs(Math.sin(guideWalk))*.035*motion*motionWeight;guide.arms[1].rotation.z=-.25-.5*stop;guide.arms[1].rotation.x+=stop*Math.sin(motionTime*2.5)*.2*motionWeight;}
+function updateChristmasTour(){let f=T.MathUtils.smoothstep(assemblyTime,2.0,6.2);festival.visible=f>.01&&progress>2.55;festival.scale.y=Math.max(.001,f);const flight=1;arrival.visible=progress<2.8;arrival.position.set(T.MathUtils.lerp(-20,5.6,flight),T.MathUtils.lerp(16,.15,flight),T.MathUtils.lerp(0,12.6,flight));arrival.rotation.y=T.MathUtils.lerp(.9,-Math.PI*.5,flight);arrival.rotation.z=(1-flight)*Math.sin(flight*Math.PI)*.16;for(let i=0;i<team.length;i++)for(let j=0;j<team[i].legs.length;j++)team[i].legs[j].rotation.x=(1-flight)*Math.sin(motionTime*8+j*Math.PI*.5+i*.4)*.55;const dismount=sm((progress-.35)/.75);rider.g.visible=dismount<.55;guide.g.visible=progress>.60;let x,z;if(progress<2){x=T.MathUtils.lerp(4.4,.18,sm((progress-.60)/1.4));z=T.MathUtils.lerp(12.0,4.2,sm((progress-.60)/1.4))}else{x=-.15;z=Math.max(-65.5,cam.position.z-3.25)}guide.g.position.set(x,.53,z);let motion=Math.min(1,Math.abs(progress-guidePrevious)*35);guidePrevious=progress;guideWalk+=motion*0.19*motionWeight;const stop=sm((progress-8.8)/.2);guide.g.rotation.y=Math.PI*(1-stop)+current.x*.12*motionWeight;for(let j=0;j<2;j++){let gait=Math.sin(guideWalk+(j?Math.PI:0))*.48*motion*motionWeight;guide.legs[j].rotation.x=gait;guide.arms[j].rotation.x=-gait;}guide.torso.position.y=Math.abs(Math.sin(guideWalk))*.035*motion*motionWeight;guide.arms[1].rotation.z=-.25-.5*stop;guide.arms[1].rotation.x+=stop*Math.sin(motionTime*2.5)*.2*motionWeight;}
 let guidePrevious=0,guideWalk=0;
 // Reduce draw calls without changing geometry, material or local positions.
 const movable=new Set(houseParts.map(c=>c.o));
@@ -303,7 +306,7 @@ for(const g of house.children)if(g.isGroup&&!doors.includes(g))instanceStaticChi
 let facadeSettled=false,shadowStamp=-Infinity;
 
 
-function frame(now){if(document.body.classList.contains('world-open')){last=now;requestAnimationFrame(frame);return}let dt=Math.min(.05,(now-last)/1000);last=now;const loc=mapScroll();if(!paused&&assemblyTime<5.7)loc.k=Math.min(loc.k,1+assemblyTime/5.7*.5);progress=paused?loc.k:progress+(loc.k-progress)*(1-Math.exp(-dt*4));sample(way,progress,want);sample(aims,progress,look);motionWeight+=(Number(!paused)-motionWeight)*(1-Math.exp(-dt*5));motionTime+=dt*motionWeight;current.lerp(paused?neutral:pointer,1-Math.exp(-dt*3.5));let outside=1-sm((progress-1.5)/2);want.x+=current.x*(.28+outside*1.7);want.y-=current.y*(.18+outside*.8);look.x+=current.x*.22;look.y-=current.y*.14;cam.position.lerp(want,paused?1:1-Math.exp(-dt*5));target.lerp(look,paused?1:1-Math.exp(-dt*5));cam.lookAt(target);cam.updateMatrixWorld();const previousAssembly=assemblyTime;assemblyTime=paused?10:Math.min(10,assemblyTime+dt*(1+3*sm(progress/2)));if(previousAssembly<7||assemblyTime<7){worldAssembly(assemblyTime);if(now-shadowStamp>66||assemblyTime>=7){daylight.shadow.needsUpdate=true;shadowStamp=now;}}if(progress>1.65&&progress<2.6&&now-shadowStamp>66){daylight.shadow.needsUpdate=true;shadowStamp=now;}doors.forEach((d,i)=>d.rotation.y=(i===0?1:-1)*1.65*sm((progress-1.7)/.8));// Raycast only the visible exhibit; proximity also gives a soft response outside its silhouette.
+function frame(now){if(document.body.classList.contains('world-open')){last=now;requestAnimationFrame(frame);return}let dt=Math.min(.05,(now-last)/1000);last=now;const loc=mapScroll();progress=paused?loc.k:progress+(loc.k-progress)*(1-Math.exp(-dt*4));sample(way,progress,want);sample(aims,progress,look);motionWeight+=(Number(!paused)-motionWeight)*(1-Math.exp(-dt*5));motionTime+=dt*motionWeight;current.lerp(paused?neutral:pointer,1-Math.exp(-dt*3.5));let outside=1-sm((progress-1.5)/2);want.x+=current.x*(.28+outside*1.7);want.y-=current.y*(.18+outside*.8);look.x+=current.x*.22;look.y-=current.y*.14;cam.position.lerp(want,paused?1:1-Math.exp(-dt*5));target.lerp(look,paused?1:1-Math.exp(-dt*5));cam.lookAt(target);cam.updateMatrixWorld();const previousAssembly=assemblyTime;assemblyTime=paused?10:Math.min(10,assemblyTime+dt*(1+3*sm(progress/2)));if(previousAssembly<7||assemblyTime<7){worldAssembly(assemblyTime);if(now-shadowStamp>66||assemblyTime>=7){daylight.shadow.needsUpdate=true;shadowStamp=now;}}if(progress>1.65&&progress<2.6&&now-shadowStamp>66){daylight.shadow.needsUpdate=true;shadowStamp=now;}doors.forEach((d,i)=>d.rotation.y=(i===0?1:-1)*1.65*sm((progress-1.7)/.8));// Raycast only the visible exhibit; proximity also gives a soft response outside its silhouette.
 ndc.set(pointer.x,-pointer.y);ray.setFromCamera(ndc,cam);const response=1-Math.exp(-dt*6);
 for(let i=0;i<models.length;i++){const state=interactions[i],m=state.m,g=roomGroups[i];g.visible=Math.abs(cam.position.z-(g.position.z-7))<35||cam.position.z>0&&i===0;if(!g.visible)continue;
  const active=Math.abs(progress-(5+i))<.8;
@@ -335,8 +338,83 @@ if(assemblyTime>=7&&(progress<2.8||!facadeSettled)){house.updateWorldMatrix(true
 hoverPoint.copy(signCenter).project(cam);const nearSign=!paused&&pointerLive&&progress<1.5&&hoverPoint.z<1?Math.max(0,1-Math.hypot((ndc.x-hoverPoint.x)*cam.aspect,ndc.y-hoverPoint.y)/.38):0;signHover+=(nearSign-signHover)*response;const signPower=sm((assemblyTime-3.9)/1.7);for(const o of signMeshes)o.material.emissiveIntensity=signPower*(2.1+signHover*1.2);signLight.intensity=signPower*(19+signHover*12);let active=loc.active;let lineGoal=0;if(active!==leaderTrack){leaderAlpha=0;leaderTrack=active;}if(active>=0&&active<4){models[active].getWorldPosition(proj);proj.project(cam);const x=(proj.x*.5+.5)*innerWidth,y=(-proj.y*.5+.5)*innerHeight;const rect=sections[active+1].querySelector('.copy').getBoundingClientRect();const anchor=sections[active+1].querySelector('.eyebrow').getBoundingClientRect();let sx=rect.right+8,sy=anchor.top+anchor.height*.5;leader.setAttribute('d',`M${sx},${sy} L${sx+30},${sy} L${x-20},${y}`);dot.setAttribute('cx',x-20);dot.setAttribute('cy',y);lineGoal=proj.z<1&&rect.top>=0&&rect.top<innerHeight&&Math.abs(progress-(5+active))<.55&&x>sx+30?1:0;}leaderAlpha+=(lineGoal-leaderAlpha)*(1-Math.exp(-dt*7));dot.style.opacity=leader.style.opacity=String(leaderAlpha);leader.style.strokeDashoffset=paused?0:String(-motionTime*8);if(!paused){skyUniforms.time.value+=dt;for(let i=0;i<smoke.length;i++){let t=(skyUniforms.time.value*.16+i/smoke.length)%1;let o=smoke[i];o.position.set(3+t*2.4+Math.sin(t*8)*.22,9.4+t*3.8,-1.5+t*.5);o.scale.setScalar(.45+t*2.2);o.material.opacity=Math.sin(t*Math.PI)*.37}if(cam.position.z>4){for(let i=0;i<count;i++){sp[i*3+1]-=speed[i]*dt;if(sp[i*3+1]<0)sp[i*3+1]=18}sg.attributes.position.needsUpdate=true}}flakes.visible=cam.position.z>4;
 const paletteProgress=T.MathUtils.clamp(progress-4,0,5),pi=Math.min(4,Math.floor(paletteProgress)),mix=sm(paletteProgress-pi);atmosColor.copy(atmosphere[pi]).lerp(atmosphere[pi+1],mix);scene.fog.color.copy(atmosColor);
 for(let j=0;j<roomLighting.length;j++){const l=roomLighting[j];const weight=1-T.MathUtils.smoothstep(Math.abs(progress-(5+j)),.2,2.0);l.light.intensity=j<2?24+27*weight:35+33*weight;l.spot.intensity=j<2?65+65*weight:55+40*weight;l.bounce.intensity=j<2?5+8*weight:8+14*weight;}
-updateChristmasTour();renderer.render(scene,cam);requestAnimationFrame(frame)}status.hidden=true;requestAnimationFrame(frame);
-} catch(e){document.body.classList.add('no3d');msg.textContent='3D graphics unavailable. You can still explore the tracks and register. '+e.message;setTimeout(()=>status.hidden=true,9000);console.error(e)}
+
+updateChristmasTour();
+renderer.render(scene,cam);
+requestAnimationFrame(frame)
+}
+
+window.wocLoading?.stage('Preparing the winter environment');
+
+// Finish static world construction before revealing it.
+assemblyTime = 10;
+worldAssembly(10);
+
+const initialLocation = mapScroll();
+progress = initialLocation.k;
+
+sample(way, progress, want);
+sample(aims, progress, look);
+
+cam.position.copy(want);
+target.copy(look);
+cam.lookAt(target);
+cam.updateMatrixWorld(true);
+
+doors.forEach((d,i)=>{
+    d.rotation.y=(i===0?1:-1)*1.65*sm((progress-1.7)/.8);
+});
+
+updateChristmasTour();
+
+window.wocLoading?.stage('Optimizing graphics and shaders');
+
+// Compile materials before interactive exploration.
+if(typeof renderer.compileAsync === 'function'){
+    await renderer.compileAsync(scene,cam);
+}else{
+    renderer.compile(scene,cam);
+}
+
+// Warm up the original camera destinations.
+const savedPosition = cam.position.clone();
+const savedTarget = target.clone();
+
+for(const k of [0,5,6,7,8,9]){
+    sample(way,k,want);
+    sample(aims,k,look);
+
+    cam.position.copy(want);
+    cam.lookAt(look);
+    cam.updateMatrixWorld(true);
+
+    renderer.render(scene,cam);
+
+    await new Promise(resolve =>
+        requestAnimationFrame(resolve)
+    );
+}
+
+cam.position.copy(savedPosition);
+target.copy(savedTarget);
+cam.lookAt(target);
+cam.updateMatrixWorld(true);
+
+renderer.render(scene,cam);
+
+// Complete queued GPU commands before revealing the page.
+renderer.getContext().finish();
+
+status.hidden=true;
+last=performance.now();
+
+window.wocLoading?.ready();
+
+requestAnimationFrame(frame);
+
+} catch(e){
+window.wocLoading?.fallback('Lightweight winter experience ready');
+document.body.classList.add('no3d');msg.textContent='3D graphics unavailable. You can still explore the tracks and register. '+e.message;setTimeout(()=>status.hidden=true,9000);console.error(e)}
 </script><style>
 #newWorld{background:#111a35;color:#f7f4ed}#newWorld [hidden]{display:none!important}#missionCanvas{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:0;transition:opacity .7s}#newWorld.lodge-ready #missionCanvas{opacity:1}#newWorld.lodge-ready #worldSky{opacity:.1}#worldSky{background:radial-gradient(ellipse at 70% 0%,#6951a1,transparent 65%),linear-gradient(#14253f,#31525f)}#worldSky:after{display:none}#newWorld:not(.intro) #worldPortal{display:none}#worldHub,#vaultPage{max-width:1440px;margin:auto;padding:26px clamp(20px,5vw,76px) 35px;min-height:100dvh}#worldHub .lodge-header,#vaultPage .lodge-header{display:flex;justify-content:space-between;align-items:center;gap:16px;position:static;background:none;padding:0 0 20px;border-bottom:1px solid #d7e8f133;flex-wrap:wrap}.lodge-brand{display:flex;gap:17px;align-items:center}.lodge-brand img{width:106px;height:auto}.lodge-brand span{font-size:.66rem;letter-spacing:.18em;color:#c4eee5;font-weight:700}.lodge-hero{padding:clamp(34px,7vh,80px) 0 34px;max-width:680px;text-shadow:0 3px 24px #061325}.lodge-hero h1,#vaultPage h1{font-size:clamp(2.8rem,6.4vw,6.4rem)!important;line-height:.98;letter-spacing:-.06em;margin:16px 0!important}.lodge-hero p{max-width:470px;font-size:1.03rem}.world-kicker{color:#b2ebd7;letter-spacing:.18em}.lodge-content{background:#101e36b5;border:1px solid #c3ddd747;border-radius:16px;padding:clamp(16px,2.3vw,32px);backdrop-filter:blur(18px);box-shadow:0 20px 70px #08112b66}#worldHub .world-grid{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:14px;margin:0}#worldHub article,#vaultPage article,#vaultPage aside{border:1px solid #b6e2d53b;border-radius:10px;background:linear-gradient(150deg,#182d43ed,#101d33ed);padding:22px;min-width:0;box-shadow:none}#worldHub article h2,#vaultPage article h2{font-size:1.45rem;letter-spacing:-.025em;margin:10px 0}#worldHub article p,#vaultPage p{font-size:.88rem;color:#c8d7e3;line-height:1.55}#worldHub ol{font-size:.88rem;line-height:1.8;margin:12px 0}#worldHub .world-pill{background:#153e3b;color:#c2f5dd;border-color:#8de9cf66;text-shadow:none}.lodge-destinations{display:grid;grid-template-columns:1.1fr 1fr;gap:14px;margin-top:14px}#worldHub .vault-card{background:linear-gradient(120deg,#24483fed,#182e45ed);border-color:#c0ead17a}#newWorld button{border-color:#a7d8d65a;border-radius:6px;background:#172c44;color:#e4f6ee;padding:10px 15px;font-size:.82rem}#newWorld #vaultOpen{background:#b4efda;color:#102c34;font-weight:800;border-color:transparent}#newWorld button:hover:not(:disabled){filter:brightness(1.16)}#newWorld button:disabled{cursor:not-allowed;opacity:.65}.eval-actions{display:flex;flex-wrap:wrap;gap:7px}.lodge-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-top:20px;color:#afc5d2;font-size:.7rem;letter-spacing:.06em}#newWorld .whatsapp-badge{border-radius:40px;color:#c1f4d9;background:#194439}.lodge-small{font-size:.76rem!important;color:#a9c4ce!important}#vaultPage{background:#101d32b5}.vault-heading{padding:55px 0 35px}.vault-layout{display:grid;grid-template-columns:minmax(210px,1fr) 3fr;gap:20px}.vault-layout aside{min-height:300px}#vaultPage h2{color:#f7f4ed}@media(max-width:800px){#worldHub .world-grid,.lodge-destinations,.vault-layout{grid-template-columns:1fr} .lodge-brand span{display:none}.lodge-hero{padding-top:35px}.lodge-content{backdrop-filter:none}#worldHub article{padding:18px}#vaultPage .vault-layout aside{min-height:0}}@media(prefers-reduced-motion:reduce){#missionCanvas{transition:none}}
 </style><style>

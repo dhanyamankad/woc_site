@@ -1,6 +1,32 @@
 (() => {
   'use strict';
   const pending = new Map();
+
+  // Rendering engines report actual readiness here.
+  let resolveScene;
+  const sceneReady = new Promise(resolve => {
+    resolveScene = resolve;
+  });
+
+  let sceneState = 'pending';
+  let sceneMessage = 'Preparing the winter world';
+
+  window.wocLoading = {
+    stage(message) {
+      sceneMessage = message;
+      update();
+    },
+    ready() {
+      sceneState = 'ready';
+      resolveScene();
+    },
+    fallback(message) {
+      sceneState = 'fallback';
+      sceneMessage = message || 'Lightweight experience ready';
+      resolveScene();
+    }
+  };
+
   let sequence = 0, boot = true, mounted = false, dismissed = false, timer, overlay, toast;
   const labels = {
     '/api/config':'Preparing secure sign-in…',
@@ -22,7 +48,7 @@
     const text = [...pending.values()].at(-1);
     if(boot && !dismissed) {
       overlay.hidden=false;
-      overlay.querySelector('.ml-caption').textContent=text||'Preparing the winter world';
+      overlay.querySelector('.ml-caption').textContent=sceneMessage;
       toast.hidden=true;
     } else {
       if(!overlay.hidden&&!overlay.classList.contains('mstc-exit')){
@@ -43,13 +69,25 @@
     overlay.innerHTML='<div class="ml-inner"><div class="ml-brand">MSTC · WINTER OF CODE 09</div><div class="ml-snowflake" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M32 5v54M8.6 18.5l46.8 27M8.6 45.5l46.8-27M24 11l8 8 8-8M24 53l8-8 8 8M10 27l11-3-3-11M54 37l-11 3 3 11M10 37l11 3-3 11M54 27l-11-3 3-11"/></svg></div><h2>Winter is waking.</h2><p>Preparing your journey into the world of MSTC.</p><div class="ml-track" aria-hidden="true"></div><div class="ml-caption">Preparing the winter world</div><button type="button" class="ml-skip" hidden>Continue to website</button></div>';
     toast=document.createElement('div');toast.id='mstc-request-status';toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');toast.hidden=true;
     document.body.prepend(overlay,toast);
-    overlay.querySelector('button').addEventListener('click',()=>{dismissed=true;update();});
+    overlay.querySelector('button').addEventListener('click',()=>location.reload());
     timer=setTimeout(()=>{
       if(!boot)return;
       overlay.querySelector('h2').textContent='Taking a little longer.';
-      overlay.querySelector('p').textContent='Some parts of the world are still loading. You can continue while they finish.';
-      overlay.querySelector('button').hidden=false;
+      overlay.querySelector('p').textContent='Your device is still preparing the winter environment.';
+      overlay.querySelector('button').hidden=true;
     },12000);
+
+    setTimeout(() => {
+      if (!boot) return;
+      overlay.querySelector('h2').textContent =
+        'The world is taking longer to prepare.';
+      overlay.querySelector('p').textContent =
+        'Check your connection or retry loading the expedition.';
+      const retry = overlay.querySelector('button');
+      retry.textContent = 'Retry loading';
+      retry.hidden = false;
+    },90000);
+
     update();
   }
   const nativeFetch=window.fetch;
@@ -66,7 +104,26 @@
     try{return await nativeFetch.call(this,input,init);}
     finally{pending.delete(id);update();}
   };
-  function ready(){
+  async function ready(){
+    // The admin dashboard does not initialize the public scene.
+    if (document.querySelector('main .chapter')) {
+      await sceneReady;
+    }
+
+    if (document.fonts?.ready) {
+      await document.fonts.ready;
+    }
+
+    if (sceneState !== 'fallback') {
+      window.wocLoading.stage('Winter expedition ready');
+    }
+
+    await new Promise(resolve =>
+      requestAnimationFrame(() =>
+        requestAnimationFrame(resolve)
+      )
+    );
+
     boot=false;clearTimeout(timer);update();
     const logo=document.querySelector('#lodgeLogo, #vaultLogo, header img');
     if(logo?.src&&overlay){

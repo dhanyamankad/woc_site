@@ -55,3 +55,45 @@
  .participant-drawer button{min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){#hq .sidebar{transition:none}}
+
+
+/* Administrator session controls */
+
+#adminSignOut {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    margin-top: 12px;
+    padding: 10px 17px;
+    border: 1px solid #e68a9466;
+    border-radius: 5px;
+    background: #492734;
+    color: #ffd4db;
+    font-size: 12px;
+    font-weight: 700;
+    touch-action: manipulation;
+}
+
+#adminSignOut:hover:not(:disabled) {
+    background: #713047;
+    border-color: #e68a94;
+}
+
+#adminSignOut:disabled {
+    opacity: .6;
+    cursor: wait;
+}
+
+#adminSignOutStatus {
+    color: #ff9cad;
+    font-size: 12px;
+    max-width: 220px;
+}
+
+@media(max-width:850px) {
+    #adminSignOut {
+        margin-top: 12px;
+        min-width: 110px;
+    }
+}
