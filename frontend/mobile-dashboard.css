@@ -1,0 +1,518 @@
+/* WINTER EXPEDITION — MOBILE EXCLUSIVE */
+
+body.mobile-cinematic #newWorld.winter-expedition {
+    --night: #061719;
+    --ivory: #fff6e6;
+    --gold: #efca83;
+    --mint: #a9e9d2;
+
+    background: var(--night) !important;
+    scroll-behavior: auto !important;
+    scroll-snap-type: none !important;
+}
+
+.winter-expedition #missionCanvas,
+.winter-expedition #worldSky {
+    display: none !important;
+}
+
+body.mobile-cinematic #newWorld.winter-expedition
+#worldHub .lodge-header {
+    background: #061719f5 !important;
+    border-bottom: 1px solid #efca8325 !important;
+}
+
+/* CONTINUOUS WORLD */
+
+body.mobile-cinematic #newWorld.winter-expedition
+#worldHub .expedition-stop {
+    display: flex !important;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    min-height: calc(100svh - 65px) !important;
+    height: auto !important;
+    padding: 0 0 95px !important;
+    position: relative;
+    overflow: hidden;
+    background: var(--night);
+}
+
+/* CINEMATIC SCENE */
+
+.expedition-visual {
+    position: relative;
+    height: clamp(260px, 43svh, 420px);
+    overflow: hidden;
+    isolation: isolate;
+    perspective: 800px;
+    flex-shrink: 0;
+}
+
+.expedition-landscape {
+    position: absolute;
+    inset: -20px;
+    background:
+        radial-gradient(ellipse at 50% 50%,
+            #1b514e, transparent 65%),
+        linear-gradient(145deg,#132e43,#091c25 60%,#061719);
+}
+
+[data-destination="arrival"] .expedition-visual {
+    height: 47svh;
+}
+
+[data-destination="arrival"] .expedition-landscape {
+    background:
+        linear-gradient(0deg,#061719,transparent 65%),
+        url('/ui/assets/mobile/private-arrival.webp')
+        center 64% / cover no-repeat;
+}
+
+[data-destination="workshop"] .expedition-landscape {
+    background:
+        repeating-linear-gradient(
+            90deg,transparent 0 49px,#9eead908 50px
+        ),
+        repeating-linear-gradient(
+            0deg,transparent 0 49px,#9eead908 50px
+        ),
+        radial-gradient(ellipse,#214d55,#081b24 72%);
+}
+
+[data-destination="knowledge"] .expedition-landscape {
+    background:
+        linear-gradient(#111e29a0,#061719e8),
+        url('/ui/assets/mobile/private-library.webp')
+        center 52% / cover no-repeat;
+}
+
+[data-destination="evaluation"] .expedition-landscape {
+    background:
+        radial-gradient(ellipse,#6f512e,#202822 48%,#061719);
+}
+
+.expedition-atmosphere {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: radial-gradient(
+        ellipse at 50% 35%, #b7ffe817, transparent 68%
+    );
+}
+
+.expedition-halo {
+    position: absolute;
+    width: 67%;
+    aspect-ratio: 1;
+    left: 16.5%;
+    top: 5%;
+    border-radius: 50%;
+    border: 1px solid #efca8335;
+    box-shadow:
+        0 0 55px #9effd31a,
+        inset 0 0 45px #9effd30c;
+    z-index: 2;
+}
+
+.expedition-depth {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    transform-style: preserve-3d;
+    z-index: 4;
+}
+
+.expedition-sculpture {
+    display: block;
+    width: 66%;
+    max-width: 280px;
+    height: auto;
+    object-fit: contain;
+    filter: drop-shadow(0 12px 18px #0007);
+    animation: expedition-float 5s ease-in-out infinite;
+    animation-play-state: paused;
+}
+
+.in-view .expedition-sculpture {
+    animation-play-state: running;
+}
+
+[data-destination="knowledge"] .expedition-sculpture {
+    width: 76%;
+}
+
+.expedition-platform {
+    position: absolute;
+    width: 65%;
+    height: 14%;
+    bottom: 12%;
+    left: 17.5%;
+    border-radius: 50%;
+    border: 1px solid #d9ffe69c;
+    background: radial-gradient(
+        ellipse,#8fead533,#173c4244
+    );
+    box-shadow:
+        0 8px 0 #173333,
+        0 0 32px #a5ffd433;
+    z-index: 3;
+}
+
+[data-destination="arrival"] .expedition-halo {
+    display: none;
+}
+
+.expedition-visual::after {
+    content: '';
+    position: absolute;
+    inset: 70% 0 0;
+    background: linear-gradient(transparent,#061719);
+    z-index: 6;
+    pointer-events: none;
+}
+
+.expedition-scene-label {
+    position: absolute;
+    top: 20px;
+    left: 6vw;
+    z-index: 8;
+    color: #efca83;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: .21em;
+    text-transform: uppercase;
+}
+
+/* SNOW — ONLY ANIMATE VISIBLE SCENES */
+
+.expedition-snow {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 5;
+}
+
+.expedition-snow i {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: 2px;
+    height: 2px;
+    border-radius: 50%;
+    background: #ecfff3;
+    opacity: .5;
+    animation: expedition-snow var(--duration)
+        linear var(--delay) infinite;
+    animation-play-state: paused;
+}
+
+.in-view .expedition-snow i {
+    animation-play-state: running;
+}
+
+@keyframes expedition-float {
+    0%,100% { transform: translateY(-12px) rotate(-2deg); }
+    50% { transform: translateY(-25px) rotate(2deg); }
+}
+
+@keyframes expedition-snow {
+    from { transform: translate3d(0,-30px,0); opacity:0; }
+    30% { opacity:.7; }
+    to { transform: translate3d(25px,140px,0); opacity:0; }
+}
+
+/* EDITORIAL CONTENT — NOT A STACK OF CARDS */
+
+body.mobile-cinematic #newWorld.winter-expedition
+#worldHub .private-copy {
+    width: 100%;
+    max-width: 100%;
+    margin: -12px 0 0;
+    padding: 0 7vw 20px !important;
+    background: transparent !important;
+    border: 0;
+    position: relative;
+    z-index: 8;
+}
+
+.winter-expedition .private-copy::before {
+    display: none;
+}
+
+body.mobile-cinematic #newWorld.winter-expedition
+#worldHub .private-copy h1,
+body.mobile-cinematic #newWorld.winter-expedition
+#worldHub .private-copy h2 {
+    font-size: clamp(34px,9.5vw,49px) !important;
+    font-weight: 800;
+    letter-spacing: -.055em;
+    line-height: .98 !important;
+    color: var(--ivory);
+    margin: 14px 0 20px !important;
+}
+
+.winter-expedition .private-copy p {
+    color: #bdd1cb;
+    line-height: 1.65;
+}
+
+.winter-expedition .world-kicker,
+.winter-expedition .mini-label {
+    color: var(--gold) !important;
+    letter-spacing: .16em;
+}
+
+body.mobile-cinematic #newWorld.winter-expedition
+:is(.world-live-card,.expedition-identity,.allocation-banner,
+.workshop-detail,.vault-feature) {
+    background: transparent !important;
+    border: 0;
+    border-top: 1px solid #efca8330;
+    border-radius: 0;
+    padding: 16px 0;
+    box-shadow: none;
+}
+
+.winter-expedition .world-live-panel h3 {
+    color: var(--gold) !important;
+}
+
+/* EXPEDITION PROGRESS */
+
+.expedition-progress {
+    margin: 28px 0 15px;
+    padding: 20px 0;
+    border-top: 1px solid #efca8350;
+    border-bottom: 1px solid #efca8330;
+}
+
+.expedition-progress-label {
+    color: #efca83 !important;
+    font-size: 10px !important;
+    letter-spacing: .18em;
+}
+
+.expedition-progress h3 {
+    font-size: 25px;
+    margin: 12px 0;
+    color: #fff6e6;
+}
+
+.expedition-progress-rail {
+    height: 4px;
+    background: #ffffff17;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.expedition-progress-rail span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg,#9ef2d3,#efca83);
+}
+
+.expedition-ornaments {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-top: 20px;
+}
+
+.expedition-ornaments span {
+    display: grid;
+    place-items: center;
+    height: 30px;
+    width: 30px;
+    border-radius: 50%;
+    border: 1px solid #efca8350;
+    color: #b6c9c1;
+}
+
+.expedition-ornaments .lit {
+    background: #efca83;
+    color: #061719;
+    box-shadow: 0 0 20px #efca8370;
+}
+
+/* FLOATING NAVIGATION DOCK */
+
+body.mobile-cinematic #newWorld.winter-expedition .private-nav {
+    position: fixed !important;
+    left: 10px;
+    right: 10px;
+    bottom: max(10px,env(safe-area-inset-bottom));
+    padding: 6px 4px;
+    border: 1px solid #efca8335;
+    border-radius: 18px;
+    background: #092321f7 !important;
+    box-shadow: 0 12px 40px #0006;
+}
+
+body.mobile-cinematic #newWorld.winter-expedition
+.private-nav button {
+    min-height: 48px;
+    border: 0 !important;
+    border-radius: 12px;
+    background: transparent !important;
+    color: #9ebbb1 !important;
+}
+
+body.mobile-cinematic #newWorld.winter-expedition
+.private-nav button.expedition-active {
+    background: #efca8319 !important;
+    color: #efca83 !important;
+    box-shadow: inset 0 1px #efca8360;
+}
+
+body.mobile-cinematic #newWorld.winter-expedition
+.world-dispatch-button {
+    left: auto;
+    right: 14px;
+    bottom: calc(88px + env(safe-area-inset-bottom));
+    border-radius: 30px;
+    background: #0c3029f5;
+    color: #efca83;
+}
+
+/* ORIGINAL LIBRARY */
+
+body.mobile-cinematic #newWorld.winter-expedition #vaultPage {
+    background:
+        linear-gradient(#06171970,#061719 420px),
+        url('/ui/assets/mobile/private-library.webp')
+        center top / 100% auto no-repeat !important;
+}
+
+@media(prefers-reduced-motion:reduce) {
+    .expedition-sculpture,
+    .expedition-snow i {
+        animation: none !important;
+    }
+
+    .expedition-landscape,
+    .expedition-depth {
+        transform: none !important;
+    }
+}
+
+/* =====================================
+   PHYSICAL 3D MOTION PARALLAX
+   ===================================== */
+
+.expedition-visual {
+    --tilt-x: 0;
+    --tilt-y: 0;
+    perspective: 700px;
+}
+
+.expedition-landscape {
+    translate:
+        calc(var(--tilt-x) * -9px)
+        calc(var(--tilt-y) * -7px);
+}
+
+.expedition-halo {
+    transform:
+        translate3d(
+            calc(var(--tilt-x) * 14px),
+            calc(var(--tilt-y) * 10px),
+            0
+        )
+        rotateY(calc(var(--tilt-x) * 9deg));
+}
+
+.expedition-depth {
+    translate:
+        calc(var(--tilt-x) * 25px)
+        calc(var(--tilt-y) * 18px);
+}
+
+.expedition-sculpture {
+    transform-origin: center center;
+    animation: expedition-physical-float
+        5s ease-in-out infinite;
+    animation-play-state: paused;
+}
+
+.in-view .expedition-sculpture {
+    animation-play-state: running;
+}
+
+@keyframes expedition-physical-float {
+    0%,100% {
+        transform:
+            translateY(-12px)
+            rotateX(calc(var(--tilt-y) * -12deg))
+            rotateY(calc(var(--tilt-x) * 18deg))
+            rotate(-2deg);
+    }
+
+    50% {
+        transform:
+            translateY(-25px)
+            rotateX(calc(var(--tilt-y) * -12deg))
+            rotateY(calc(var(--tilt-x) * 18deg))
+            rotate(2deg);
+    }
+}
+
+.expedition-platform {
+    transform:
+        translate3d(
+            calc(var(--tilt-x) * 8px),
+            calc(var(--tilt-y) * 5px),
+            0
+        )
+        rotateX(calc(var(--tilt-y) * -5deg))
+        rotateY(calc(var(--tilt-x) * 6deg));
+}
+
+.expedition-snow {
+    transform: translate3d(
+        calc(var(--tilt-x) * 35px),
+        calc(var(--tilt-y) * 24px),
+        0
+    );
+}
+
+.expedition-atmosphere {
+    transform: translate3d(
+        calc(var(--tilt-x) * -12px),
+        calc(var(--tilt-y) * -8px),
+        0
+    );
+}
+
+/* Motion permission control */
+
+body.mobile-cinematic #newWorld
+button.expedition-motion-toggle {
+    display: block;
+    min-height: 44px;
+    padding: 12px 18px;
+    margin: 20px 0 0;
+    border: 1px solid #efca8350;
+    border-radius: 30px;
+    background: #092321;
+    color: #efca83;
+    font-size: 11px;
+    letter-spacing: .05em;
+}
+
+body.mobile-cinematic #newWorld
+button.expedition-motion-toggle.motion-active {
+    border-color: #9ef2d3;
+    color: #9ef2d3;
+    box-shadow: 0 0 18px #9ef2d320;
+}
+
+@media(prefers-reduced-motion:reduce) {
+    .expedition-visual * {
+        animation: none !important;
+        translate: none !important;
+        transform: none !important;
+    }
+}
+

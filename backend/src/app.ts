@@ -135,9 +135,14 @@ export function createApp(): Express {
   app.get('/ui/vault.js', (_req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(uiDir, 'vault.js')); });
   app.get('/ui/loading.css', (_req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(uiDir, 'loading.css')); });
   app.get('/ui/loading.js', (_req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(uiDir, 'loading.js')); });
-  for(const file of ['mobile-tour.js','world-content.js','world-content.css','evaluation.js','evaluation.css','mobile.css']) {
+  for(const file of ['mobile-tour.js','mobile-cinematic.js','mobile-cinematic.css','mobile-dashboard.js','mobile-dashboard.css','world-content.js','world-content.css','evaluation.js','evaluation.css','mobile.css']) {
     app.get('/ui/'+file, (_req,res)=>{res.set('Cache-Control','no-store');res.sendFile(path.join(uiDir,file));});
   }
+  app.use('/ui/assets/mobile', express.static(
+    path.join(uiDir, 'assets', 'mobile'),
+    { maxAge: '1d', index: false }
+  ));
+
   app.get('/ui/notifications.js', (_req,res) => { res.set('Cache-Control','no-store'); res.sendFile(path.join(uiDir,'notifications.js')); });
   app.get('/ui/admin-entry.js', (_req, res) => {
     res.set('Cache-Control', 'no-store');
@@ -186,18 +191,24 @@ export function createApp(): Express {
     if(mobile){
       html=html.replace(
         /<script type="module">\s*const status=document\.querySelector[\s\S]*?<\/script>/,
-        '<script type="module" src="/ui/mobile-tour.js"></script>'
+        '<script type="module" src="/ui/mobile-cinematic.js"></script>'
       );
 
       html=html.replace(
         /<body([^>]*)>/i,
-        '<body$1><script>document.body.classList.add("mobile-tour")</script>'
+        '<body$1><script>document.body.classList.add("mobile-cinematic")</script>'
       );
 
       // Avoid starting a second heavy WebGL world on mobile.
       html=html.replace(
         'async function build(){const T=await import',
         'async function build(){world.classList.add("lodge-fallback");return;const T=await import'
+      );
+    }
+
+    if(mobile){
+      html=html.replace(/<\/head>/i,
+        '<link rel="stylesheet" href="/ui/mobile-cinematic.css"><link rel="stylesheet" href="/ui/mobile-dashboard.css"><script type="module" src="/ui/mobile-dashboard.js"></script></head>'
       );
     }
 

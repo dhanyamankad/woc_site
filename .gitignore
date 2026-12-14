@@ -1,0 +1,27 @@
+
+# Generated deployment files
+/backend/runtime/
+/backend/public/
+
+# Temporary backend files
+/backend/=1.3.0
+/backend/mstc-woc-9-backend@1.0.0
+/backend/tsc
+/backend/vitest
+/backend/mobile-cinematic.css
+
+# Dependencies and local configuration
+node_modules/
+.env
+.env.local
+
+# Experimental backups
+*.backup
+/woc_3.9_lantern_library.html
+
+# Cinematic rendering outputs
+/tools/cinematic/frames/
+/tools/cinematic/renders/
+/tools/cinematic/preview/
+/tools/cinematic/preview-v2/
+/tools/cinematic/temp/
