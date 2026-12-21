@@ -725,7 +725,7 @@ async function allotmentManagement(token){
      if(d.slug==='ai-ml'){
        previewText.append(
          el('p','Track A — Machine Learning Foundations'),
-         el('p','Track B — Deep Learning & LLMs'),
+         el('p','Track B — Neural Networks'),
          el('p','Both pathways hold equal importance. Choose your preferred pathway within 24 hours of receiving your notification.'),
          el('p','Missing the first deadline triggers a reminder and another 24-hour selection window.')
        );

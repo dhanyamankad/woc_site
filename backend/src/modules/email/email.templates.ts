@@ -135,7 +135,7 @@ export function renderWocEmail(job: WocEmailJob, origin: string) {
             'TRACK A — MACHINE LEARNING FOUNDATIONS',
             'Foundations, Dataset Understanding, EDA and Machine Learning.',
             '',
-            'TRACK B — DEEP LEARNING & LLMs',
+            'TRACK B — NEURAL NETWORKS',
             'Deep Learning, Neural Networks and LLM Accuracy & Performance Evaluation.'
         ]
         : [];
@@ -167,7 +167,7 @@ export function renderWocEmail(job: WocEmailJob, origin: string) {
         <tr><td height="12"></td></tr>
         <tr><td style="padding:18px;background:#153b33;border:1px solid #81b8a5;border-radius:8px;">
           <p style="color:#e3bd78;font-size:12px;margin:0 0 8px;font-weight:bold;">TRACK B</p>
-          <h2 style="color:#fff8ea;font-size:20px;margin:0 0 10px;">Deep Learning &amp; LLMs</h2>
+          <h2 style="color:#fff8ea;font-size:20px;margin:0 0 10px;">Neural Networks</h2>
           <p style="color:#d2e2d8;line-height:1.6;margin:0;">
             Deep Learning, Neural Networks and LLM Accuracy &amp; Performance Evaluation.
           </p>
