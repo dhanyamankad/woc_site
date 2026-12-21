@@ -31,7 +31,7 @@
 
     function deadlineText() {
         if (!state.deadline) {
-            return 'Your selection window opens with your allotment notification.';
+            return 'Your 24-hour selection deadline begins when your allotment email is sent.';
         }
 
         const deadline = new Date(state.deadline);
@@ -58,7 +58,7 @@
 
         dialog.replaceChildren();
 
-        const header = el('header',null,'ml-pathway-header');
+        const header = el('div',null,'ml-pathway-header');
         const kicker = el('p','MSTC · Winter of Code 9.0','ml-pathway-kicker');
 
         const heading = el('h2','Choose your ML pathway');
@@ -130,7 +130,7 @@
             choices.append(card);
         }
 
-        const footer = el('footer',null,'ml-pathway-footer');
+        const footer = el('div',null,'ml-pathway-footer');
         const note = el(
             'p',
             'Once confirmed, your pathway can only be changed by a WoC administrator.',

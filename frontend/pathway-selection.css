@@ -21,9 +21,14 @@
     background: #020b10e3;
 }
 
-.ml-pathway-header {
+.ml-pathway-dialog .ml-pathway-header {
+    display: block;
+    position: static;
+    width: 100%;
     max-width: 740px;
-    margin-bottom: 25px;
+    margin: 0 0 25px;
+    padding: 0;
+    background: none;
 }
 
 .ml-pathway-kicker {

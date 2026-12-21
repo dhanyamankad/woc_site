@@ -42,9 +42,9 @@ export function createApp(): Express {
             'https://cdn.jsdelivr.net',
             'https://accounts.google.com'
           ],
-          styleSrc: ["'self'", "'unsafe-inline'", 'https://accounts.google.com'],
+          styleSrc: ["'self'", "'unsafe-inline'", 'https://accounts.google.com', 'https://fonts.googleapis.com'],
           imgSrc: ["'self'", 'data:', 'blob:', 'https://*.googleusercontent.com'],
-          fontSrc: ["'self'", 'data:'],
+          fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
           connectSrc: [
             "'self'",
             'https://cdn.jsdelivr.net',
