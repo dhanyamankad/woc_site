@@ -30,7 +30,7 @@ function updatePortal(){
  for(const [stage,{card,action,clock}] of cards){
  const w=data?.eligible?(data.windows||[]).find(x=>x.stage===stage):null;
  const st=w?state(w):data&&!data.eligible?'LOCKED':'UNANNOUNCED';
- const labels={OPEN:'Submit evaluation ↗',SUBMITTED:'✓ Submitted · View receipt',UPCOMING:'Upcoming',CLOSED:'Closed',UNSCHEDULED:'Awaiting schedule',LOCKED:'Track allocation required',UNANNOUNCED:'Not announced'};
+ const labels={OPEN:'Submit evaluation ↗',SUBMITTED:'✓ Submitted · View receipt',UPCOMING:'Upcoming',CLOSED:'Closed',UNSCHEDULED:'Awaiting schedule',LOCKED:data?.pathwayRequired?'Pathway selection required':'Track allocation required',UNANNOUNCED:'Not announced'};
  if(action.textContent!==labels[st])action.textContent=labels[st];
  card.disabled=!['OPEN','SUBMITTED'].includes(st);action.classList.add('evaluation-card-action');
  card.classList.toggle('evaluation-card-open',st==='OPEN');
@@ -39,7 +39,9 @@ function updatePortal(){
  clock.hidden=!time;if(clock.textContent!==time)clock.textContent=time;
  }
 }
-async function refresh(){if(!owner||loading||submitting)return;loading=true;const token=++seq;try{const r=await native.call(window,'/api/evaluations',{cache:'no-store'});if(token!==seq)return;if(!r.ok){if(r.status===401||r.status===403)clear();return;}const next=await r.json();if(token!==seq)return;offset=Date.parse(next.serverTime)-Date.now();data=next;updatePortal();if(!data.eligible&&dialog.open)dialog.close();}catch{}finally{loading=false;}}
+async function refresh(){if(!owner||loading||submitting)return;loading=true;const token=++seq;try{const r=await native.call(window,'/api/evaluations',{cache:'no-store'});if(token!==seq)return;if(!r.ok){if(r.status===401||r.status===403)clear();return;}const next=await r.json();if(token!==seq)return;offset=Date.parse(next.serverTime)-Date.now();
+if(data && data.pathwayId!==next.pathwayId && dialog.open)dialog.close();
+data=next;updatePortal();if(!data.eligible&&dialog.open)dialog.close();}catch{}finally{loading=false;}}
 function render(){dialog.replaceChildren();clocks=[];const head=el('header',null,'evaluation-header');head.append(el('h2',selectedStage==='MID'?'Mid Evaluation':'Final Evaluation'),button('Close ×',()=>dialog.close()));dialog.append(head);if(notice)dialog.append(el('p',notice,'evaluation-message'));if(!data?.eligible){dialog.append(el('p','Evaluation access requires an approved track allocation.'));return;}
 const identity=el('div',null,'evaluation-identity');for(const [k,v] of [['Name',data.name],['Student ID',data.studentId],['Track',data.track]]){const x=el('div');x.append(el('small',k),el('strong',v));identity.append(x);}dialog.append(identity);
 for(const stage of [selectedStage]){const w=(data.windows||[]).find(x=>x.stage===stage),card=el('section',null,'evaluation-card');card.append(el('h3',stage==='MID'?'Mid Evaluation':'Final Evaluation'));dialog.append(card);if(!w){card.append(el('p','MSTC has not published this evaluation yet.'));continue;}

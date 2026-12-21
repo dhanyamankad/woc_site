@@ -18,6 +18,8 @@
     function observe(){
       for(const e of [resources,weeks,state,notice])observer.observe(e,{childList:true,subtree:true,characterData:true});
     }
+    const pendingCompletions = new Set();
+
     function enhance(){
       observer.disconnect();
       try{
@@ -27,7 +29,9 @@
           b.classList.remove('is-complete');
           b.classList.toggle('is-available',Boolean(data[i]));
           const sub=b.querySelector('small');
-          if(sub)sub.textContent=data[i]?.id===selected?.id?'Selected week':'Available';
+          if(sub)sub.textContent=window.wocMLPathwayId
+            ? (data[i]?.completed?'Completed ✓':'Checkpoint available')
+            : data[i]?.id===selected?.id?'Selected week':'Available';
         }
         const links=[...resources.querySelectorAll('a.vault-resource')];
         if(selected){
@@ -43,13 +47,73 @@
             const arrow=document.createElement('em');arrow.textContent='↗';
             a.append(icon,text,arrow);
             resources.replaceChildren(a);
+
+            if(window.wocMLPathwayId){
+              const checkpointId=selected.id;
+              const pathwayId=window.wocMLPathwayId;
+              const key=pathwayId+':'+checkpointId;
+              const complete=document.createElement('button');
+
+              complete.type='button';
+              complete.className='ml-checkpoint-complete';
+              complete.disabled=selected.completed||pendingCompletions.has(key);
+
+              complete.textContent=selected.completed
+                ? 'Checkpoint completed ✓'
+                : pendingCompletions.has(key)
+                  ? 'Saving…'
+                  : 'Mark checkpoint complete';
+
+              complete.onclick=async()=>{
+                if(pendingCompletions.has(key))return;
+
+                const reload=window.wocReloadPathwayLearning;
+                pendingCompletions.add(key);
+                complete.disabled=true;
+                complete.textContent='Saving…';
+
+                try{
+                  const response=await fetch('/api/pathways/checkpoints/complete',{
+                    method:'POST',
+                    credentials:'same-origin',
+                    headers:{'Content-Type':'application/json'},
+                    body:JSON.stringify({checkpointId})
+                  });
+
+                  if(!response.ok){
+                    const error=await response.json().catch(()=>({}));
+                    throw new Error(error.error||'Unable to save progress.');
+                  }
+
+                  if(reload===window.wocReloadPathwayLearning &&
+                     pathwayId===window.wocMLPathwayId){
+                    await reload?.();
+                  }
+
+                }catch(error){
+                  if(reload===window.wocReloadPathwayLearning){
+                    complete.disabled=false;
+                    complete.textContent='Mark checkpoint complete';
+                    status.textContent=error.message;
+                  }
+                }finally{
+                  pendingCompletions.delete(key);
+                }
+              };
+
+              resources.append(complete);
+            }
           }else{
             const empty=document.createElement('p');
             empty.className='vault-empty';
             empty.textContent='MSTC has not published the weekly link yet.';
             resources.replaceChildren(empty);
           }
-          status.textContent='✦ WEEKLY RESOURCES · PUBLISHED BY MSTC';
+          status.textContent=window.wocMLPathwayId
+            ? (selected.completed
+                ? 'CHECKPOINT COMPLETED'
+                : 'REVIEW YOUR RESOURCES, THEN CONFIRM COMPLETION')
+            : '✦ WEEKLY RESOURCES · PUBLISHED BY MSTC';
         } else {
           status.textContent='YOUR FIELD GUIDE UPDATES WHEN MSTC PUBLISHES CONTENT';
         }
@@ -66,7 +130,7 @@
       archive.replaceChildren();
       archive.hidden=!data.open;
       if(!data.open)return;
-      archive.append(make('h2','The Winter Archive'),make('p','Explore the published weekly resources from all four tracks.'));
+      archive.append(make('h2','The Winter Archive'),make('p','Explore the published weekly resources available to you.'));
       const tabs=make('div');tabs.className='vault-archive-tabs';tabs.setAttribute('aria-label','Archive tracks');
       const list=make('div');list.className='vault-archive-list';archive.append(tabs,list);
       const tracks=data.tracks||[];

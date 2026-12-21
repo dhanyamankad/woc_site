@@ -14,10 +14,13 @@ import { errorHandler } from './middleware/errorHandler';
 import { authModuleRouter, frontendAuthRouter } from './modules/auth/auth.routes';
 
 import { workspaceRouter } from './modules/admin/workspaces.routes';
+import { adminPathwayRouter } from './modules/admin/pathways.routes';
 import { adminRouter, requireAdmin } from './modules/admin/admin.routes';
 import { authenticate } from './middleware/authenticate';
 import { worldRouter } from './modules/registration/world.routes';
 import { registrationRouter } from './modules/registration/registration.routes';
+import { emailWorkerRouter } from './modules/email/email.routes';
+import { pathwayRouter } from './modules/registration/pathways.routes';
 
 export function createApp(): Express {
   const app = express();
@@ -116,10 +119,13 @@ export function createApp(): Express {
   app.use('/api', frontendAuthRouter);
   app.use('/api', registrationRouter);
   app.use('/api', worldRouter);
+  app.use('/api', emailWorkerRouter);
+  app.use('/api', pathwayRouter);
   app.use('/api/auth', authModuleRouter);
 
   app.use('/api/admin', adminRouter);
   app.use('/api/admin', workspaceRouter);
+  app.use('/api/admin', adminPathwayRouter);
 
   // Unknown API routes return consistent JSON rather than falling through to HTML.
   app.use('/api', (_req: Request, res: Response) => {
@@ -135,7 +141,7 @@ export function createApp(): Express {
   app.get('/ui/vault.js', (_req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(uiDir, 'vault.js')); });
   app.get('/ui/loading.css', (_req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(uiDir, 'loading.css')); });
   app.get('/ui/loading.js', (_req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(uiDir, 'loading.js')); });
-  for(const file of ['mobile-tour.js','mobile-cinematic.js','mobile-cinematic.css','mobile-dashboard.js','mobile-dashboard.css','world-content.js','world-content.css','evaluation.js','evaluation.css','mobile.css']) {
+  for(const file of ['mobile-tour.js','mobile-cinematic.js','mobile-cinematic.css','mobile-dashboard.js','mobile-dashboard.css','world-content.js','world-content.css','pathway-selection.js','pathway-selection.css','evaluation.js','evaluation.css','mobile.css']) {
     app.get('/ui/'+file, (_req,res)=>{res.set('Cache-Control','no-store');res.sendFile(path.join(uiDir,file));});
   }
   app.use('/ui/assets/mobile', express.static(
@@ -213,7 +219,7 @@ export function createApp(): Express {
     }
 
     res.vary('User-Agent');
-    const ui = '<link rel="stylesheet" href="/ui/vault.css"><script src="/ui/vault.js" defer></script><link rel="stylesheet" href="/ui/world-content.css"><script src="/ui/world-content.js" defer></script><link rel="stylesheet" href="/ui/evaluation.css"><script src="/ui/evaluation.js" defer></script><link rel="stylesheet" href="/ui/mobile.css">';
+    const ui = '<link rel="stylesheet" href="/ui/vault.css"><script src="/ui/vault.js" defer></script><link rel="stylesheet" href="/ui/world-content.css"><script src="/ui/world-content.js" defer></script><link rel="stylesheet" href="/ui/pathway-selection.css"><script src="/ui/pathway-selection.js" defer></script><link rel="stylesheet" href="/ui/evaluation.css"><script src="/ui/evaluation.js" defer></script><link rel="stylesheet" href="/ui/mobile.css">';
     res.set('Cache-Control', 'no-store');
     const loading = '<link rel="stylesheet" href="/ui/loading.css"><script src="/ui/loading.js"></script><script src="/ui/admin-entry.js"></script>';
     res.type('html').send(html.replace(/<head(?:\s[^>]*)?>/i, match => match + loading).replace(/<\/body>/i, ui + '</body>'));

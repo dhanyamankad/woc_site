@@ -5,6 +5,8 @@ import { supabaseAdmin } from '../../config/supabase';
 import { env } from '../../config/env';
 import { AppError } from '../../utils/AppError';
 
+import { getMLScope } from './pathways.service';
+
 export const registrationRouter = Router();
 const domain = z.enum(['python','ai-ml','backend','system-design']);
 const schema = z.object({
@@ -61,6 +63,61 @@ registrationRouter.get('/learning', authenticate, async (req: Request, res: Resp
     const {data:p,error:pe}=await supabaseAdmin.from('participants').select('id,current_domain_id,application_status,archived_at').eq('event_id',event.id).eq('user_id',req.auth!.user.id).maybeSingle();
     if(pe) throw new AppError('Learning unavailable.',503,'LEARNING_UNAVAILABLE');
     if(!p || p.archived_at || p.application_status!=='APPROVED' || !p.current_domain_id){res.json({assigned:false,checkpoints:[]});return;}
+    const ml = await getMLScope(event.id, p);
+
+    if (ml) {
+      if (!ml.pathway || !ml.cycle) {
+        res.json({
+          assigned: false,
+          pathwayRequired: true,
+          pathwayState: ml.state,
+          checkpoints: []
+        });
+        return;
+      }
+
+      const [weeks, progress] = await Promise.all([
+        supabaseAdmin.from('pathway_checkpoints')
+          .select('id,week,title,description,due_at,resource_url')
+          .eq('pathway_id', ml.pathway.id)
+          .eq('published', true)
+          .order('week'),
+
+        supabaseAdmin.from('pathway_checkpoint_progress')
+          .select('checkpoint_id')
+          .eq('cycle_id', ml.cycle.id)
+          .eq('pathway_id', ml.pathway.id)
+      ]);
+
+      if (weeks.error || progress.error) {
+        throw new AppError('Learning unavailable.',503,'LEARNING_UNAVAILABLE');
+      }
+
+      const completed = new Set(
+        (progress.data ?? []).map(x => x.checkpoint_id)
+      );
+
+      res.json({
+        assigned: true,
+        pathwayId: ml.pathway.id,
+        pathwayName: ml.pathway.name,
+        checkpoints: (weeks.data ?? []).map(x => ({
+          ...x,
+          available: !!x.resource_url,
+          completed: completed.has(x.id),
+          checkpoint_resources: x.resource_url ? [{
+            id: x.id,
+            title: 'Access Weekly Resources',
+            kind: 'LINK',
+            url: x.resource_url,
+            position: 0
+          }] : []
+        }))
+      });
+
+      return;
+    }
+
     const {data:rows,error:ce}=await supabaseAdmin.from('checkpoints').select('id,week,resource_url').eq('domain_id',p.current_domain_id).eq('published',true).order('week');
     if(ce) throw new AppError('Learning unavailable.',503,'LEARNING_UNAVAILABLE');
     // Legacy scene uses completed as an illumination flag; it now means published availability, not personal progress.
@@ -86,10 +143,43 @@ registrationRouter.get('/learning/archive',authenticate,async(req,res,next)=>{
  const {data:event,error:ee}=await supabaseAdmin.from('events').select('id,archive_open').eq('active',true).maybeSingle();
  if(ee)throw new AppError('Archive unavailable.',503,'ARCHIVE_UNAVAILABLE');
  if(!event?.archive_open){res.json({open:false,tracks:[]});return;}
- const {data:p,error:pe}=await supabaseAdmin.from('participants').select('id,application_status,archived_at').eq('event_id',event.id).eq('user_id',req.auth!.user.id).maybeSingle();
+ const {data:p,error:pe}=await supabaseAdmin.from('participants').select('id,current_domain_id,application_status,archived_at').eq('event_id',event.id).eq('user_id',req.auth!.user.id).maybeSingle();
  if(pe)throw new AppError('Archive unavailable.',503,'ARCHIVE_UNAVAILABLE');
  if(!p||p.archived_at||p.application_status!=='APPROVED'){res.json({open:false,tracks:[]});return;}
- const {data:domains,error:de}=await supabaseAdmin.from('domains').select('id,name,slug,checkpoints(id,week,resource_url,published)').eq('event_id',event.id).eq('checkpoints.published',true);
+ const ml = await getMLScope(event.id, p);
+
+ if (ml) {
+   if (!ml.pathway || !ml.cycle) {
+     res.json({open:false,tracks:[],pathwayRequired:true});
+     return;
+   }
+
+   const weeks = await supabaseAdmin.from('pathway_checkpoints')
+     .select('id,week,resource_url')
+     .eq('pathway_id',ml.pathway.id)
+     .eq('published',true)
+     .order('week');
+
+   if (weeks.error) {
+     throw new AppError('Archive unavailable.',503,'ARCHIVE_UNAVAILABLE');
+   }
+
+   res.json({
+     open:true,
+     tracks:[{
+       id:ml.pathway.id,
+       name:ml.pathway.name,
+       slug:'ai-ml',
+       weeks:(weeks.data ?? [])
+         .filter(x => x.resource_url)
+         .map(x => ({id:x.id,week:x.week,url:x.resource_url}))
+     }]
+   });
+
+   return;
+ }
+
+ const {data:domains,error:de}=await supabaseAdmin.from('domains').select('id,name,slug,checkpoints(id,week,resource_url,published)').eq('event_id',event.id).neq('slug','ai-ml').eq('checkpoints.published',true);
  if(de)throw new AppError('Archive unavailable.',503,'ARCHIVE_UNAVAILABLE');
  res.json({open:true,tracks:(domains??[]).map(d=>({id:d.id,name:d.name,slug:d.slug,weeks:(d.checkpoints??[]).filter(c=>c.published&&c.resource_url).sort((a,b)=>a.week-b.week).map(c=>({id:c.id,week:c.week,url:c.resource_url}))}))});
  }catch(err){next(err);}

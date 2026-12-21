@@ -1,0 +1,218 @@
+export type EmailKind =
+    | 'CATEGORY_ALLOTMENT'
+    | 'ML_ALLOTMENT'
+    | 'ML_REMINDER'
+    | 'ML_PATHWAY_CHANGED'
+    | 'ML_DEFAULT_ASSIGNED';
+
+export interface WocEmailJob {
+    id: string;
+    leaseToken: string;
+    kind: EmailKind;
+    recipient: string;
+    fullName: string;
+    categoryName: string;
+    categorySlug: string;
+    pathwayCode: string | null;
+    pathwayName: string | null;
+    selectionSource: string | null;
+    attempt: number;
+}
+
+function escapeHtml(value: string) {
+    return value.replace(/[&<>"']/g,char=>({
+        '&':'&amp;',
+        '<':'&lt;',
+        '>':'&gt;',
+        '"':'&quot;',
+        "'":'&#39;'
+    }[char]!));
+}
+
+export function renderWocEmail(job: WocEmailJob, origin: string) {
+    const firstName=job.fullName.trim().split(/\s+/)[0]||'there';
+    const url=new URL('/',origin).href;
+
+    let subject='';
+    let heading='';
+    let paragraphs:string[]=[];
+    let action='Access your dashboard';
+    let options=false;
+
+    switch(job.kind){
+
+        case 'CATEGORY_ALLOTMENT':
+
+            subject='Your Winter of Code 9.0 Category Allotment is Confirmed!';
+            heading='Your journey begins.';
+
+            paragraphs=[
+                `Congratulations! You have been allotted ${job.categoryName} for Winter of Code 9.0.`,
+                'Your personalised dashboard is where you can access your learning resources, checkpoints, mentors and upcoming evaluations.',
+                'Get ready to learn, explore and build something extraordinary.'
+            ];
+            break;
+
+
+        case 'ML_ALLOTMENT':
+
+            subject="You're In! Your Machine Learning Allotment | WoC 9.0";
+            heading='Welcome to Machine Learning.';
+
+            if(job.pathwayName){
+                paragraphs=[
+                    'Congratulations! You have been allotted the Machine Learning category.',
+                    `Your confirmed pathway is Track ${job.pathwayCode} — ${job.pathwayName}.`,
+                    'Access your personalised dashboard to begin your learning journey.'
+                ];
+            }else{
+                paragraphs=[
+                    'Congratulations! You have been allotted the Machine Learning category for Winter of Code 9.0.',
+                    'You now have the freedom to choose between two specialised learning pathways.',
+                    'Both pathways hold equal importance. There is no priority system or preference ranking.',
+                    'Please review the options carefully and confirm your preferred pathway on the dashboard within 24 hours of this notification.',
+                    'If you miss the initial deadline, you will receive a reminder and one final 24-hour selection window.'
+                ];
+
+                options=true;
+                action='Choose your pathway';
+            }
+            break;
+
+
+        case 'ML_REMINDER':
+
+            subject='Reminder: Final 24 Hours to Choose Your ML Pathway | WoC 9.0';
+            heading='Your pathway awaits.';
+
+            paragraphs=[
+                'We noticed that you have not confirmed your Machine Learning pathway yet.',
+                'You now have a final 24-hour selection window.',
+                'Both pathways remain equally available, and your choice depends entirely on your interests.',
+                'If you do not confirm your selection within this final window, you will automatically be allotted Track A — Machine Learning Foundations.'
+            ];
+
+            options=true;
+            action='Confirm your pathway';
+            break;
+
+
+        case 'ML_DEFAULT_ASSIGNED':
+
+            subject='Your Machine Learning Pathway Has Been Allotted | WoC 9.0';
+            heading='Your pathway is confirmed.';
+
+            paragraphs=[
+                'Your pathway selection window has closed.',
+                'As no selection was received, you have been automatically allotted Track A — Machine Learning Foundations.',
+                'Your pathway-specific resources, checkpoints and evaluations will be available through your dashboard.',
+                'If you require a change, please contact Team MSTC.'
+            ];
+            break;
+
+
+        case 'ML_PATHWAY_CHANGED':
+
+            subject='Your Machine Learning Pathway Has Been Updated | WoC 9.0';
+            heading='Your learning journey has been updated.';
+
+            paragraphs=[
+                `Your current pathway is Track ${job.pathwayCode} — ${job.pathwayName}.`,
+                'Your dashboard will now reflect the resources, checkpoints and evaluations belonging to this pathway.',
+                'If you were previously assigned a different pathway, your previous progress has been archived.',
+                'Please sign in to continue your Winter of Code journey.'
+            ];
+            break;
+    }
+
+    if(!subject){
+        throw new Error('Unknown email template');
+    }
+
+    const pathwayText=options
+        ? [
+            '',
+            'TRACK A — MACHINE LEARNING FOUNDATIONS',
+            'Foundations, Dataset Understanding, EDA and Machine Learning.',
+            '',
+            'TRACK B — DEEP LEARNING & LLMs',
+            'Deep Learning, Neural Networks and LLM Accuracy & Performance Evaluation.'
+        ]
+        : [];
+
+    const text=[
+        'MSTC | WINTER OF CODE 9.0',
+        '',
+        `Hey ${firstName},`,
+        '',
+        ...paragraphs,
+        ...pathwayText,
+        '',
+        `${action}: ${url}`,
+        '',
+        'Happy coding!',
+        'Team MSTC',
+        'Winter of Code 9.0'
+    ].join('\n\n');
+
+    const pathwaysHtml=options?`
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+        <tr><td style="padding:18px;background:#153b33;border:1px solid #81b8a5;border-radius:8px;">
+          <p style="color:#e3bd78;font-size:12px;margin:0 0 8px;font-weight:bold;">TRACK A</p>
+          <h2 style="color:#fff8ea;font-size:20px;margin:0 0 10px;">Machine Learning Foundations</h2>
+          <p style="color:#d2e2d8;line-height:1.6;margin:0;">
+            Foundations, Dataset Understanding, Exploratory Data Analysis and Machine Learning.
+          </p>
+        </td></tr>
+        <tr><td height="12"></td></tr>
+        <tr><td style="padding:18px;background:#153b33;border:1px solid #81b8a5;border-radius:8px;">
+          <p style="color:#e3bd78;font-size:12px;margin:0 0 8px;font-weight:bold;">TRACK B</p>
+          <h2 style="color:#fff8ea;font-size:20px;margin:0 0 10px;">Deep Learning &amp; LLMs</h2>
+          <p style="color:#d2e2d8;line-height:1.6;margin:0;">
+            Deep Learning, Neural Networks and LLM Accuracy &amp; Performance Evaluation.
+          </p>
+        </td></tr>
+      </table>`:'';
+
+    const html=`
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escapeHtml(subject)}</title>
+</head>
+<body style="margin:0;padding:0;background:#e9efeb;font-family:Arial,sans-serif;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#e9efeb;">
+<tr><td align="center" style="padding:24px 10px;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;background:#0d2925;border-radius:12px;">
+<tr><td style="padding:30px 26px;border-bottom:1px solid #cfac7066;">
+<p style="font-size:13px;letter-spacing:3px;color:#e3bd78;font-weight:bold;margin:0 0 12px;">MSTC</p>
+<h1 style="color:#fff8ea;font-size:34px;line-height:1.1;margin:0;">WINTER OF CODE <span style="color:#e3bd78;">9.0</span></h1>
+</td></tr>
+<tr><td style="padding:28px 26px;color:#fff8ea;font-size:16px;line-height:1.65;">
+<h2 style="font-size:26px;line-height:1.2;margin:0 0 24px;color:#fff8ea;">${escapeHtml(heading)}</h2>
+<p>Hey ${escapeHtml(firstName)},</p>
+${paragraphs.map(p=>`<p style="margin:0 0 16px;">${escapeHtml(p)}</p>`).join('')}
+${pathwaysHtml}
+<table role="presentation" cellspacing="0" cellpadding="0" style="margin:26px 0;">
+<tr><td bgcolor="#ae3047" style="border-radius:6px;">
+<a href="${escapeHtml(url)}" style="display:inline-block;padding:15px 23px;color:#ffffff;text-decoration:none;font-weight:bold;">
+${escapeHtml(action)} &rarr;
+</a>
+</td></tr></table>
+<p style="font-size:13px;color:#b9cfc3;">If the button does not open, visit <a href="${escapeHtml(url)}" style="color:#e3bd78;overflow-wrap:anywhere;">${escapeHtml(url)}</a>.</p>
+<p style="margin-top:26px;">Happy coding!<br><strong style="color:#e3bd78;">Team MSTC</strong></p>
+</td></tr>
+<tr><td style="padding:22px 26px;border-top:1px solid #cfac7066;color:#b9cfc3;font-size:12px;">
+Winter of Code 9.0 · MSTC · Dhirubhai Ambani University<br>
+Official participant notification
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>`;
+
+    return {subject,text,html};
+}

@@ -156,7 +156,9 @@
 
         const note = document.createElement('p');
         note.textContent = total
-            ? `${completed} of ${total} published checkpoints`
+            ? window.wocMLPathwayId
+                ? `${completed} of ${total} checkpoints completed`
+                : `${completed} of ${total} published checkpoints`
             : 'Your lanterns will light as checkpoints are published and completed.';
 
         progress.append(label, title, rail, note);

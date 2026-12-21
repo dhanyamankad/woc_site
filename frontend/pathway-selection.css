@@ -1,0 +1,250 @@
+.ml-pathway-dialog {
+    box-sizing: border-box;
+    width: min(1080px, calc(100% - 48px));
+    max-width: none;
+    max-height: 90dvh;
+    overflow: auto;
+    overscroll-behavior: contain;
+    margin: auto;
+    padding: clamp(22px, 4vw, 48px);
+    color: #fff8ea;
+    background:
+        linear-gradient(135deg, #071e1df5, #15372eeb),
+        url('/ui/assets/mobile/private-library.webp') center / cover;
+    border: 1px solid #d9bd80;
+    border-radius: 20px;
+    box-shadow: 0 30px 120px #0009;
+    font-family: Raleway, Arial, sans-serif;
+}
+
+.ml-pathway-dialog::backdrop {
+    background: #020b10e3;
+}
+
+.ml-pathway-header {
+    max-width: 740px;
+    margin-bottom: 25px;
+}
+
+.ml-pathway-kicker {
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .16em;
+    color: #dbbf81;
+    font-weight: 700;
+}
+
+.ml-pathway-header h2 {
+    margin: 12px 0;
+    font-size: clamp(2rem, 4.5vw, 3.7rem);
+    line-height: 1.04;
+    letter-spacing: -.045em;
+}
+
+.ml-pathway-header p,
+.ml-pathway-description {
+    color: #d0ded7;
+    line-height: 1.55;
+}
+
+.ml-pathway-deadline {
+    border-left: 2px solid #dbbf81;
+    padding: 8px 12px;
+    font-size: .9rem;
+}
+
+.ml-pathway-choices {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    padding: 0;
+    margin: 0;
+    border: 0;
+}
+
+.ml-pathway-choices legend {
+    margin-bottom: 12px;
+    color: #e6dcc5;
+    font-weight: 700;
+}
+
+.ml-pathway-card {
+    display: flex;
+    position: relative;
+    flex-direction: column;
+    overflow: hidden;
+    min-width: 0;
+    padding: clamp(20px, 3vw, 30px);
+    border: 1px solid #a2b8ad66;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #1d453e, #102c28);
+    cursor: pointer;
+    transition: border-color .2s, background .2s, transform .2s;
+}
+
+.ml-pathway-card:hover {
+    border-color: #dbbf81;
+    transform: translateY(-2px);
+}
+
+.ml-pathway-card.is-selected {
+    border: 2px solid #f6ce7d;
+    padding: calc(clamp(20px, 3vw, 30px) - 1px);
+    background: linear-gradient(145deg, #354d34, #19372f);
+    box-shadow: 0 0 36px #d8b26722;
+}
+
+.ml-pathway-card input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+.ml-pathway-card:focus-within {
+    outline: 2px solid #f6ce7d;
+    outline-offset: 4px;
+}
+
+.ml-pathway-identity {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #d9bd80;
+}
+
+.ml-pathway-code {
+    text-transform: uppercase;
+    font-size: .8rem;
+    letter-spacing: .12em;
+    font-weight: 750;
+}
+
+.ml-pathway-indicator {
+    font-size: 1.7rem;
+}
+
+.ml-pathway-card.is-selected .ml-pathway-indicator {
+    font-size: 0;
+}
+
+.ml-pathway-card.is-selected .ml-pathway-indicator::after {
+    content: '●';
+    font-size: 1.7rem;
+}
+
+.ml-pathway-card h3 {
+    font-size: clamp(1.45rem, 2.5vw, 2.1rem);
+    margin: 22px 0 8px;
+    color: #fff8ea;
+    line-height: 1.15;
+}
+
+.ml-pathway-topics {
+    list-style: none;
+    padding: 14px 0 0;
+    margin: auto 0 0;
+}
+
+.ml-pathway-topics li {
+    border-top: 1px solid #a2b8ad33;
+    padding: 12px 0;
+    font-size: .92rem;
+    line-height: 1.4;
+}
+
+.ml-pathway-footer {
+    margin-top: 24px;
+}
+
+.ml-pathway-note {
+    font-size: .85rem;
+    line-height: 1.5;
+    color: #c4d4ca;
+}
+
+.ml-pathway-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+.ml-pathway-actions button,
+.ml-pathway-open-button,
+.ml-checkpoint-complete {
+    min-height: 48px;
+    padding: 12px 22px;
+    border: 1px solid #d9bd80;
+    border-radius: 6px;
+    color: #fff8ea;
+    font: 700 .9rem Raleway, Arial, sans-serif;
+    cursor: pointer;
+}
+
+.ml-pathway-later {
+    background: transparent;
+}
+
+.ml-pathway-confirm,
+.ml-pathway-open-button,
+.ml-checkpoint-complete {
+    background: #b62c46;
+}
+
+.ml-pathway-actions button:disabled,
+.ml-checkpoint-complete:disabled {
+    opacity: .55;
+    cursor: default;
+}
+
+.ml-pathway-message {
+    color: #ffb6aa;
+    font-size: .9rem;
+}
+
+@media (max-width: 700px) {
+    .ml-pathway-dialog {
+        width: calc(100% - 24px);
+        max-height: 94dvh;
+        border-radius: 12px;
+        padding: 18px;
+    }
+
+    .ml-pathway-choices {
+        grid-template-columns: 1fr;
+        gap: 13px;
+    }
+
+    .ml-pathway-card h3 {
+        margin-top: 12px;
+    }
+
+    .ml-pathway-topics li {
+        padding: 9px 0;
+    }
+
+    .ml-pathway-actions {
+        flex-wrap: wrap;
+    }
+
+    .ml-pathway-actions button {
+        flex: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ml-pathway-card {
+        transition: none;
+    }
+}
+
+.ml-checkpoint-complete {
+    display: block;
+    width: 100%;
+    margin-top: 14px;
+}
+
+.ml-checkpoint-complete:disabled {
+    background: #173e35;
+    border-color: #79bd9c;
+}

@@ -19,14 +19,53 @@ function updateBadge(){const unread=(data?.notifications||[]).filter(x=>!x.read_
 dialog.setAttribute('aria-label','Winter dispatches');
 dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();});
 const native=window.fetch;
-function clear(){seq++;data=null;savingRead=false;feedback.hidden=true;mission.replaceChildren();lab.replaceChildren();button.hidden=true;dialog.replaceChildren();if(dialog.open)dialog.close();}
+function clear(){seq++;data=null;
+ window.wocPathwayState=null;
+ window.dispatchEvent(new CustomEvent('woc-ml-pathway',{detail:null}));savingRead=false;feedback.hidden=true;mission.replaceChildren();lab.replaceChildren();button.hidden=true;dialog.replaceChildren();if(dialog.open)dialog.close();}
 function heading(parent,title,body){parent.append(el('h3',title));if(body)parent.append(el('p',body,'world-live-muted'));}
-function statusText(d){if(d.status==='ARCHIVED')return 'Your registration has been archived. Contact MSTC for assistance.';if(d.status==='REJECTED')return 'Your application was not approved. Learning resources are unavailable. Contact MSTC for clarification.';if(d.status==='PENDING')return 'Your application is under review. Your assigned track will appear once MSTC completes allocation.';return d.track?'You have been assigned to '+d.track.name+'. Your weekly resources are in the Knowledge Vault.':'Your application is approved. Track allocation is pending.';}
+function statusText(d){
+ if(d.mlPathway){
+   const ml=d.mlPathway;
+   if(ml.state==='AWAITING_PUBLICATION')
+     return 'Machine Learning has been allotted. Pathway selection opens after publication.';
+   if(ml.state==='EXPIRED')
+     return 'Your selection window has closed. Your pathway will be allotted shortly.';
+   if(ml.selectedPathway)
+     return 'Your confirmed pathway is '+ml.selectedPathway.name+'.';
+   return 'Machine Learning has been allotted. Choose your preferred learning pathway.';
+ }
+if(d.status==='ARCHIVED')return 'Your registration has been archived. Contact MSTC for assistance.';if(d.status==='REJECTED')return 'Your application was not approved. Learning resources are unavailable. Contact MSTC for clarification.';if(d.status==='PENDING')return 'Your application is under review. Your assigned track will appear once MSTC completes allocation.';return d.track?'You have been assigned to '+d.track.name+'. Your weekly resources are in the Knowledge Vault.':'Your application is approved. Track allocation is pending.';}
 function render(){
  mission.replaceChildren();lab.replaceChildren();if(!data?.registered){button.hidden=true;return;}
- const d=data;heading(mission,'Your expedition',statusText(d));
+ const d=data;
+ const previous=window.wocPathwayState;
+ window.wocPathwayState=d.mlPathway||null;
+ window.dispatchEvent(new CustomEvent('woc-ml-pathway',{
+   detail:window.wocPathwayState
+ }));
+
+ if(previous &&
+    previous.selectedPathway?.id!==d.mlPathway?.selectedPathway?.id){
+   window.wocLearningClear?.();
+   $('worldRefresh')?.click();
+ }
+
+ heading(mission,'Your expedition',statusText(d));
+
+ if(d.mlPathway?.selectionOpen){
+   const choose=el('button','Choose your ML pathway','ml-pathway-open-button');
+   choose.type='button';
+   choose.onclick=()=>window.dispatchEvent(
+     new Event('woc-open-pathway-selection')
+   );
+   mission.append(choose);
+ }
  const general=link('Join the WoC community ↗',d.communityUrl);if(general)mission.append(general);
- if(d.track){const t=d.track;heading(lab,t.name,t.description||'Your assigned track');const group=link('Join track community ↗',t.community_url);if(group)lab.append(group);heading(lab,'Meet your mentors');if(!(t.mentors||[]).length)lab.append(el('p','Mentor information will be published by MSTC.','world-live-muted'));for(const m of t.mentors||[]){const card=el('article',null,'world-live-card');card.append(el('strong',m.name));if(m.contact)card.append(el('p',m.contact));const photo=link('Mentor photo ↗',m.photo);if(photo)card.append(photo);lab.append(card);}heading(lab,'Project showcases');if(!(t.projects||[]).length)lab.append(el('p','Example projects will appear here when published.','world-live-muted'));for(const p of t.projects||[]){const card=el('article',null,'world-live-card');card.append(el('strong',p.title),el('p',p.description));const a=link('Explore project ↗',p.url);if(a)card.append(a);lab.append(card);}}
+ if(d.mlPathway && !d.mlPathway.selectedPathway){
+   heading(lab,'Pathway resources locked',
+     'Mentors, projects and learning resources unlock after your pathway is confirmed.');
+ }
+ else if(d.track){const t=d.track;heading(lab,t.pathwayName||t.name,t.description||'Your assigned track');const group=link('Join track community ↗',t.community_url);if(group)lab.append(group);heading(lab,'Meet your mentors');if(!(t.mentors||[]).length)lab.append(el('p','Mentor information will be published by MSTC.','world-live-muted'));for(const m of t.mentors||[]){const card=el('article',null,'world-live-card');card.append(el('strong',m.name));if(m.contact)card.append(el('p',m.contact));const photo=link('Mentor photo ↗',m.photo);if(photo)card.append(photo);lab.append(card);}heading(lab,'Project showcases');if(!(t.projects||[]).length)lab.append(el('p','Example projects will appear here when published.','world-live-muted'));for(const p of t.projects||[]){const card=el('article',null,'world-live-card');card.append(el('strong',p.title),el('p',p.description));const a=link('Explore project ↗',p.url);if(a)card.append(a);lab.append(card);}}
  else heading(lab,'Track resources locked','Mentors, projects and track community links become available after approval and allocation.');
  const unread=(d.notifications||[]).filter(x=>!x.read_at).length;button.textContent='✦ Winter dispatches'+(unread?' · '+unread+' unread':'');button.hidden=false;
 }

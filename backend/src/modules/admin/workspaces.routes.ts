@@ -29,6 +29,9 @@ workspaceRouter.post('/workspace/checkpoint',wrap(async(req,res)=>{
  const v=z.object({domain_id:id,week:z.number().int().min(1).max(100),resource_url:z.string().trim().max(4000).url().refine(s=>/^https?:\/\//.test(s)).nullable(),published:z.boolean()}).strict().parse(req.body);
  if(v.published&&!v.resource_url)throw new AppError('Add the weekly resource link before publishing.',400,'LINK_REQUIRED');
  const d=await track(v.domain_id);
+ if(d.slug==='ai-ml')throw new AppError(
+ 'Select Track A or Track B to manage ML checkpoints.',
+ 400,'PATHWAY_REQUIRED');
  check(await db.from('checkpoints').upsert({...v,title:'Week '+v.week,description:'',due_at:null},{onConflict:'domain_id,week'}));
  await log(req,d.event_id,'CHECKPOINT_SAVED',{domainId:d.id,week:v.week,published:v.published});res.json({ok:true});
 }));
@@ -37,7 +40,11 @@ workspaceRouter.post('/workspace/announcement',wrap(async(req,res)=>{
  if(aid)check(await db.from('announcements').update(fields).eq('id',aid).eq('event_id',e.id).select('id').single());else check(await db.from('announcements').insert({...fields,event_id:e.id}));await log(req,e.id,'ANNOUNCEMENT_SAVED',{title:v.title});res.json({ok:true});
 }));
 workspaceRouter.post('/workspace/evaluation',wrap(async(req,res)=>{
- const v=z.object({domain_id:id,stage:z.enum(['MID','FINAL']),instructions:long,opens_at:date,closes_at:date,published:z.boolean()}).strict().parse(req.body);if(v.published&&(!v.opens_at||!v.closes_at||Date.parse(v.opens_at)>=Date.parse(v.closes_at)))throw new AppError('Set a valid opening and closing time before publishing.',400,'INVALID_WINDOW');const d=await track(v.domain_id);check(await db.from('evaluation_windows').upsert(v,{onConflict:'domain_id,stage'}));await log(req,d.event_id,'EVALUATION_SAVED',{domainId:d.id,stage:v.stage});res.json({ok:true});
+ const v=z.object({domain_id:id,stage:z.enum(['MID','FINAL']),instructions:long,opens_at:date,closes_at:date,published:z.boolean()}).strict().parse(req.body);if(v.published&&(!v.opens_at||!v.closes_at||Date.parse(v.opens_at)>=Date.parse(v.closes_at)))throw new AppError('Set a valid opening and closing time before publishing.',400,'INVALID_WINDOW');const d=await track(v.domain_id);
+ if(d.slug==='ai-ml')throw new AppError(
+ 'Select Track A or Track B to manage ML evaluations.',
+ 400,'PATHWAY_REQUIRED');
+ check(await db.from('evaluation_windows').upsert(v,{onConflict:'domain_id,stage'}));await log(req,d.event_id,'EVALUATION_SAVED',{domainId:d.id,stage:v.stage});res.json({ok:true});
 }));
 workspaceRouter.get('/workspace/submissions',wrap(async(req,res)=>{
  const e=await event();const submissions:Record<string,unknown>[]=[];

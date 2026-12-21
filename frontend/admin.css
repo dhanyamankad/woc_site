@@ -97,3 +97,96 @@
         min-width: 110px;
     }
 }
+
+/* Machine Learning pathway management */
+
+.ml-admin-tabs {
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    margin:0 0 26px;
+}
+
+.ml-admin-tabs button,
+.ml-admin-actions button,
+.ml-admin-actions select {
+    background:#10332c;
+    border:1px solid #81b8a577;
+    color:#fff8e9;
+    padding:11px 14px;
+    border-radius:5px;
+    font:inherit;
+}
+
+.ml-admin-tabs button[aria-pressed="true"] {
+    border-color:#ffd17b;
+    color:#ffd17b;
+    background:#214b40;
+}
+
+.ml-admin-actions {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:7px;
+}
+
+.ml-admin-actions button:disabled,
+.ml-admin-actions select:disabled {
+    opacity:.5;
+    cursor:not-allowed;
+}
+
+@media(max-width:700px) {
+    .ml-admin-tabs button {
+        flex:1 1 100%;
+    }
+}
+
+.allocation-email-status {
+    display:grid;
+    gap:10px;
+    min-width:180px;
+}
+
+.email-status-row {
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    gap:5px;
+    padding:8px 0;
+    border-bottom:1px solid #9ef2d321;
+}
+
+.email-status-row strong {
+    font-size:11px;
+}
+
+.email-state {
+    display:inline-block;
+    padding:5px 8px;
+    font-size:10px;
+    font-weight:750;
+    background:#28483f;
+    border:1px solid #81b8a577;
+    border-radius:4px;
+}
+
+.email-state-sent {
+    color:#9ef2d3;
+}
+
+.email-state-queued,
+.email-state-sending {
+    color:#ffd17b;
+}
+
+.email-state-failed,
+.email-state-uncertain {
+    color:#ff9dac;
+    border-color:#d46b8055;
+}
+
+.email-state-cancelled {
+    color:#a3b4af;
+}

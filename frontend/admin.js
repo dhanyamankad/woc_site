@@ -1,6 +1,6 @@
 (() => {
 const $=id=>document.getElementById(id);
-const sections=[['overview','Command Center'],['participants','Participants'],['allocation','Track Allocation'],['python','Python'],['ai-ml','Machine Learning'],['backend','Backend'],['system-design','System Design'],['evaluations','Evaluation Arena'],['announcements','Announcements'],['admins','Admin Management'],['activity','Activity Log'],['settings','Event Settings']];
+const sections=[['overview','Command Center'],['participants','Participants'],['allocation','Track Allocation'],['python','Python'],['ai-ml','Machine Learning'],['backend','Backend'],['system-design','System Design'],['allotments','Allotments & Emails'],['evaluations','Evaluation Arena'],['announcements','Announcements'],['admins','Admin Management'],['activity','Activity Log'],['settings','Event Settings']];
 const tracks=sections.slice(3,7);
 let allowed=[];
 const menu=document.createElement('button');menu.type='button';menu.className='hq-menu-toggle';menu.textContent='Menu ☰';menu.setAttribute('aria-controls','nav');menu.setAttribute('aria-expanded','false');document.querySelector('#hq > main > header').prepend(menu);
