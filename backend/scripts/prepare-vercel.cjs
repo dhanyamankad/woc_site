@@ -8,6 +8,15 @@ if(!fs.existsSync(source))throw new Error('Commit the repository root index.html
 const runtime=path.join(root,'runtime');
 fs.mkdirSync(runtime,{recursive:true});
 fs.cpSync(ui,path.join(runtime,'frontend'),{recursive:true});
+const pdfBuild=path.join(root,'node_modules','pdfmake','build');
+fs.copyFileSync(
+    path.join(pdfBuild,'pdfmake.min.js'),
+    path.join(runtime,'frontend','admin-pdfmake.js')
+);
+fs.copyFileSync(
+    path.join(pdfBuild,'vfs_fonts.js'),
+    path.join(runtime,'frontend','admin-pdf-fonts.js')
+);
 fs.copyFileSync(source,path.join(runtime,'index.html'));
 const {upgradeRegistrationFrontend}=require('../dist/utils/registrationFrontend');
 const {upgradeMobileFrontend}=require('../dist/utils/mobileFrontend');

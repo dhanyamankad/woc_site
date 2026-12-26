@@ -154,6 +154,20 @@ export function createApp(): Express {
     res.set('Cache-Control', 'no-store');
     res.sendFile(path.join(uiDir, 'admin-entry.js'));
   });
+  for(const [file,asset] of Object.entries({
+    'admin-pdfmake.js':'pdfmake.min.js',
+    'admin-pdf-fonts.js':'vfs_fonts.js'
+  })){
+    app.get('/ui/'+file,authenticate,requireAdmin,(_req,res)=>{
+      const bundled=path.join(uiDir,file);
+      const local=path.resolve(
+        process.cwd(),'node_modules','pdfmake','build',asset
+      );
+      res.set('Cache-Control','private, no-store');
+      res.sendFile(fs.existsSync(bundled)?bundled:local);
+    });
+  }
+
   for (const file of ['admin.css', 'admin.js', 'admin-data.js', 'admin-participant.js', 'admin-allocation.js', 'admin-workspaces.js', 'admin-export.js']) {
     app.get('/ui/' + file, authenticate, requireAdmin, (_req, res) => {
       res.set('Cache-Control', 'no-store');
