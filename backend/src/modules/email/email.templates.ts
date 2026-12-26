@@ -13,6 +13,7 @@ export interface WocEmailJob {
     fullName: string;
     categoryName: string;
     categorySlug: string;
+    communityUrl?: string | null;
     pathwayCode: string | null;
     pathwayName: string | null;
     selectionSource: string | null;
@@ -129,6 +130,25 @@ export function renderWocEmail(job: WocEmailJob, origin: string) {
         throw new Error('Unknown email template');
     }
 
+    let communityUrl: string | null = null;
+
+    if (job.kind === 'CATEGORY_ALLOTMENT' ||
+        job.kind === 'ML_ALLOTMENT') {
+        try {
+            const invite = new URL(job.communityUrl || '');
+
+            if (invite.protocol === 'https:' &&
+                invite.hostname === 'chat.whatsapp.com' &&
+                !invite.username && !invite.password &&
+                !invite.port &&
+                /^\/[A-Za-z0-9]+\/?$/.test(invite.pathname)) {
+                communityUrl = invite.href;
+            }
+        } catch {
+            // No valid WhatsApp invitation configured.
+        }
+    }
+
     const pathwayText=options
         ? [
             '',
@@ -149,6 +169,7 @@ export function renderWocEmail(job: WocEmailJob, origin: string) {
         ...pathwayText,
         '',
         `${action}: ${url}`,
+        ...(communityUrl ? [`MANDATORY ACTION REQUIRED: Joining your allotted category's WhatsApp group is compulsory. Please join immediately: ${communityUrl}`] : []),
         '',
         'Happy coding!',
         'Team MSTC',
@@ -202,6 +223,16 @@ ${escapeHtml(action)} &rarr;
 </a>
 </td></tr></table>
 <p style="font-size:13px;color:#b9cfc3;">If the button does not open, visit <a href="${escapeHtml(url)}" style="color:#e3bd78;overflow-wrap:anywhere;">${escapeHtml(url)}</a>.</p>
+${communityUrl ? `
+<div style="margin:26px 0;padding:18px;background:#153b33;border:1px solid #81b8a5;border-radius:8px;">
+<p style="margin:0 0 12px;color:#fff8ea;font-weight:bold;">Mandatory: Join your official WhatsApp group</p>
+<p style="margin:0 0 16px;color:#d2e2d8;">Joining your allotted category's WhatsApp group is compulsory for all Winter of Code 9.0 participants. All important announcements, instructions, deadlines and mentor communications will be shared through this group. Please join immediately upon receiving this email.</p>
+<table role="presentation" cellspacing="0" cellpadding="0">
+<tr><td bgcolor="#e3bd78" style="border-radius:6px;">
+<a href="${escapeHtml(communityUrl)}" style="display:inline-block;padding:13px 18px;color:#0d2925;text-decoration:none;font-weight:bold;">Join WhatsApp Group &rarr;</a>
+</td></tr></table>
+<p style="font-size:13px;color:#b9cfc3;margin:12px 0 0;">If the button does not open, visit <a href="${escapeHtml(communityUrl)}" style="color:#e3bd78;overflow-wrap:anywhere;">${escapeHtml(communityUrl)}</a>.</p>
+</div>` : ''}
 <p style="margin-top:26px;">Happy coding!<br><strong style="color:#e3bd78;">Team MSTC</strong></p>
 </td></tr>
 <tr><td style="padding:22px 26px;border-top:1px solid #cfac7066;color:#b9cfc3;font-size:12px;">
