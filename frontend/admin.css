@@ -15,7 +15,7 @@
 #hq .table-scroll tbody tr:nth-child(even){background:#0b2824}
 #hq .table-scroll tbody tr:hover{background:#153e34}
 #hq .table-scroll a:hover{text-decoration:underline}
-#exportParticipantsCsv,#exportParticipantsXlsx{border-color:#b69e60;color:#ffd17b}
+#exportParticipantsCsv,#exportParticipantsXlsx,#exportParticipantsPdf{border-color:#b69e60;color:#ffd17b}
 #evaluationAnalytics section p{padding:10px 0;border-bottom:1px solid #527a6a44;font-variant-numeric:tabular-nums;color:#e0eee4}
 .participant-drawer header{position:sticky;top:-28px;background:#0b2925;z-index:2;padding:14px 0;border-bottom:1px solid #527a6a55}
 .workspace-section .workspace-fields{margin-bottom:10px}
@@ -189,4 +189,57 @@
 
 .email-state-cancelled {
     color:#a3b4af;
+}
+
+/* Participant PDF export feedback */
+#exportParticipantsPdf {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    min-width:140px;
+}
+
+#exportParticipantsPdf[aria-busy="true"] {
+    opacity:1;
+    cursor:wait;
+}
+
+#exportParticipantsPdf[aria-busy="true"]::before {
+    content:'';
+    width:13px;
+    height:13px;
+    flex-shrink:0;
+    border:2px solid #ffd17b40;
+    border-top-color:#ffd17b;
+    border-radius:50%;
+    animation:pdfExportSpin .8s linear infinite;
+}
+
+@keyframes pdfExportSpin {
+    to {transform:rotate(360deg);}
+}
+
+#pdfExportStatus {
+    flex:0 1 auto;
+    min-width:0;
+    font-size:12px;
+}
+
+#pdfExportStatus[data-state="busy"] {
+    color:#ffd17b;
+}
+
+#pdfExportStatus[data-state="success"] {
+    color:#9edec1;
+}
+
+#pdfExportStatus[data-state="error"] {
+    color:#ffaaaa;
+}
+
+@media(prefers-reduced-motion:reduce) {
+    #exportParticipantsPdf[aria-busy="true"]::before {
+        animation:none;
+    }
 }

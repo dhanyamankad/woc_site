@@ -45,6 +45,7 @@ async function pdf(name,rows){
     pdfBusy=true;
 
     try{
+        await new Promise(resolve=>setTimeout(resolve,50));
         const engine=await loadPdfEngine();
 
         const documentDefinition={
@@ -132,7 +133,7 @@ async function pdf(name,rows){
 
     }catch(error){
         console.error('PDF export failed',error);
-        alert('Unable to generate PDF. Please try again.');
+        throw error;
     }finally{
         pdfBusy=false;
     }
