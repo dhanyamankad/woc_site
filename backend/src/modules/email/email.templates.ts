@@ -178,6 +178,7 @@ export function renderWocEmail(job: WocEmailJob, origin: string) {
         `${action}: ${url}`,
         ...(communityUrl ? [`MANDATORY ACTION REQUIRED: Joining your allotted ${groupLabel}'s WhatsApp group is compulsory. Please join immediately: ${communityUrl}`] : []),
         '',
+        'For any queries, contact:\nDhanya Mankad - +91 6355875545',
         'Happy coding!',
         'Team MSTC',
         'Winter of Code 9.0'
@@ -240,6 +241,7 @@ ${communityUrl ? `
 </td></tr></table>
 <p style="font-size:13px;color:#b9cfc3;margin:12px 0 0;">If the button does not open, visit <a href="${escapeHtml(communityUrl)}" style="color:#e3bd78;overflow-wrap:anywhere;">${escapeHtml(communityUrl)}</a>.</p>
 </div>` : ''}
+<p style="margin:26px 0 12px;color:#fff8ea;"><strong>For any queries, contact:</strong><br>Dhanya Mankad &ndash; <a href="tel:+916355875545" style="color:#e3bd78;">+91 6355875545</a></p>
 <p style="margin-top:26px;">Happy coding!<br><strong style="color:#e3bd78;">Team MSTC</strong></p>
 </td></tr>
 <tr><td style="padding:22px 26px;border-top:1px solid #cfac7066;color:#b9cfc3;font-size:12px;">
