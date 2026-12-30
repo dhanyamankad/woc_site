@@ -164,7 +164,7 @@ function mlOverview(d){
  const unpublished=d.participants.filter(p=>!cycles.has(p.id)).length;
  const overdue=d.cycles.filter(mlOverdue).length;
 
- const metrics=el('div',null,'metrics');
+ const metrics=el('div',null,'metrics ml-overview-metrics');
 
  for(const [label,value] of [
    ['Total ML participants',d.participants.length],
@@ -193,6 +193,7 @@ function mlOverview(d){
    'After 24 hours, select overdue participants and assign Track A manually. Assignments and email notifications are separate actions. Reassignment archives the previous progress.'
  );
 
+ list.classList.add('ml-assignment-section');
  const controls=el('div',null,'workspace-fields');
  list.append(controls);
 
@@ -211,7 +212,7 @@ function mlOverview(d){
  );
 
  const selected=new Set();
- const toolbar=el('div',null,'data-toolbar');
+ const toolbar=el('div',null,'data-toolbar ml-assignment-toolbar');
  list.append(toolbar);
  const selectedCount=el('span');
  toolbar.append(selectedCount);
@@ -244,8 +245,8 @@ function mlOverview(d){
    await route();
  });
  bulkTrack.onchange=()=>render();
- const target=el('div');
- const nav=el('div',null,'data-toolbar');
+ const target=el('div',null,'ml-assignment-table');
+ const nav=el('div',null,'data-toolbar ml-assignment-pagination');
  const count=el('span');
  list.append(target,nav);
 
@@ -352,6 +353,8 @@ function mlOverview(d){
      })
    );
 
+   const headers=['Select','Participant','Pathway','Deadline (IST)','Source','Confirmation email','Actions'];
+   target.querySelectorAll('tbody tr').forEach(tr=>[...tr.cells].forEach((td,i)=>{td.dataset.label=headers[i];}));
    count.textContent=matches.length+' participants · Page '+(page+1)+' of '+pages;
    prev.disabled=page===0;
    next.disabled=page>=pages-1;
