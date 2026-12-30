@@ -35,9 +35,7 @@ pathwayRouter.get('/pathways', authenticate, async (req, res, next) => {
             state: scope.state,
             selectionOpen: scope.selectionOpen,
             deadline: scope.deadline,
-            deadlineStage: scope.cycle?.reminder_email_sent_at
-                ? 'FINAL'
-                : 'INITIAL',
+            deadlineStage: 'INITIAL',
             pathways: scope.options,
             selectedPathway: scope.pathway,
             selectionSource: scope.cycle?.selection_source ?? null
@@ -98,3 +96,4 @@ pathwayRouter.post('/pathways/checkpoints/complete', authenticate, async (req, r
         next(error);
     }
 });
+

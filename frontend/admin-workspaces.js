@@ -94,18 +94,19 @@ function settings(){const s=section('Active event settings');let name,url,archiv
 
 let mlTab='overview';
 
+function mlOverdue(c){
+ return !!(c&&!c.pathway_id&&c.initial_email_sent_at&&
+   Date.now()>=Date.parse(c.initial_email_sent_at)+86400000);
+}
 function mlDeadline(c){
  if(!c)return 'Not published';
  if(c.pathway_id)return 'Selection completed';
-
- const sent=c.reminder_email_sent_at||c.initial_email_sent_at;
- if(!sent)return 'Awaiting initial email';
-
- const deadline=new Date(Date.parse(sent)+86400000);
- if(!c.reminder_email_sent_at && Date.now()>=deadline.getTime()){
-   return 'Reminder pending';
- }
- return fmt(deadline);
+ if(!c.initial_email_sent_at)return 'Awaiting initial email';
+ return mlOverdue(c)?'Expired — admin assignment needed':
+   fmt(new Date(Date.parse(c.initial_email_sent_at)+86400000));
+}
+function mlEmail(c){
+ return (c?.email_outbox||[]).find(e=>e.kind==='ML_PATHWAY_CHANGED'||e.kind==='ML_DEFAULT_ASSIGNED');
 }
 
 function showPathwayHistory(participant){
@@ -161,7 +162,7 @@ function mlOverview(d){
 
  const waiting=d.cycles.filter(c=>!c.pathway_id).length;
  const unpublished=d.participants.filter(p=>!cycles.has(p.id)).length;
- const automatic=d.cycles.filter(c=>c.selection_source==='DEFAULT').length;
+ const overdue=d.cycles.filter(mlOverdue).length;
 
  const metrics=el('div',null,'metrics');
 
@@ -170,7 +171,7 @@ function mlOverview(d){
    ...counts,
    ['Awaiting selection',waiting],
    ['Not published',unpublished],
-   ['Automatically assigned',automatic]
+   ['Overdue — needs assignment',overdue]
  ]){
    const card=el('article',null,'metric');
    card.append(el('span',label),el('strong',String(value)));
@@ -179,24 +180,17 @@ function mlOverview(d){
 
  root.append(metrics);
 
- const shared=section(
-   'Shared ML community',
-   'Both pathways inherit this link unless a pathway-specific link is configured.'
- );
-
- let url;
-
- const linkForm=form(shared,'Save shared community',()=>pathApi('/community',{
-   community_url:url.value||null
- }));
-
- fields(linkForm,b=>{
-   url=field(b,'Community URL',d.domain.community_url||'','url');
- });
-
+ const links=section('Pathway WhatsApp groups','Confirmation emails use only the selected pathway’s configured group link.');
+ for(const p of d.pathways){
+   const configured=/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+\/?(?:\?[^\s]*)?$/.test(p.community_url||'');
+   const row=el('div',null,'data-toolbar');
+   row.append(el('strong','Track '+p.code+' — '+p.name),el('span',configured?'Group link configured':'Missing or invalid group link'));
+   button(row,'Edit Track '+p.code+' settings',async()=>{mlTab=p.id;await route();});
+   links.append(row);
+ }
  const list=section(
    'Pathway assignments',
-   'Publish category allotments before assigning pathways. Reassigning a selected participant starts a fresh progress record.'
+   'After 24 hours, select overdue participants and assign Track A manually. Assignments and email notifications are separate actions. Reassignment archives the previous progress.'
  );
 
  const controls=el('div',null,'workspace-fields');
@@ -210,10 +204,46 @@ function mlOverview(d){
      ['','All ML participants'],
      ['unpublished','Not published'],
      ['pending','Awaiting selection'],
+     ['overdue','Overdue — no selection'],
+     ['unsent','Assigned — email not queued'],
      ...d.pathways.map(p=>[p.id,'Track '+p.code])
    ]
  );
 
+ const selected=new Set();
+ const toolbar=el('div',null,'data-toolbar');
+ list.append(toolbar);
+ const selectedCount=el('span');
+ toolbar.append(selectedCount);
+ button(toolbar,'Select all overdue',()=>{selected.clear();for(const c of d.cycles.filter(mlOverdue))selected.add(c.participant_id);render();});
+ button(toolbar,'Select all assigned without email',()=>{selected.clear();for(const c of d.cycles.filter(c=>c.pathway_id&&!mlEmail(c)))selected.add(c.participant_id);render();});
+ button(toolbar,'Clear selection',()=>{selected.clear();render();});
+ const bulkTrack=field(toolbar,'Assign selected to','','text',[['','Choose track'],...d.pathways.map(p=>[p.id,'Track '+p.code])]);
+ function row(c,overdueOnly=false){return {participantId:c.participant_id,cycleId:c.id,expectedPathwayId:c.pathway_id??null,overdueOnly};}
+ const bulkAssign=button(toolbar,'Assign selected',async()=>{
+   const rows=d.cycles.filter(c=>selected.has(c.participant_id)&&c.pathway_id!==bulkTrack.value);
+   if(!bulkTrack.value||!rows.length)return;
+   if(!confirm('Assign '+rows.length+' participant(s) to the selected track? No emails will be sent. Prior progress will be archived on reassignment.'))return;
+   await pathApi('/assign-batch',{pathwayId:bulkTrack.value,rows:rows.map(c=>row(c))});
+   await route();
+ });
+ const defaultAssign=button(toolbar,'Assign selected overdue to Track A',async()=>{
+   const rows=d.cycles.filter(c=>selected.has(c.participant_id)&&mlOverdue(c));
+   const a=d.pathways.find(p=>p.code==='A');
+   if(!a||!rows.length)return;
+   if(!confirm('Assign Track A to '+rows.length+' overdue participants? Emails will not be sent yet.'))return;
+   await pathApi('/assign-batch',{pathwayId:a.id,rows:rows.map(c=>row(c,true))});
+   await route();
+ });
+ const bulkEmail=button(toolbar,'Queue selected confirmation emails',async()=>{
+   const rows=d.cycles.filter(c=>selected.has(c.participant_id)&&c.pathway_id&&!mlEmail(c));
+   if(!rows.length)return;
+   if(!confirm('Queue '+rows.length+' confirmation emails using each current pathway’s WhatsApp link?'))return;
+   const result=await pathApi('/queue-emails',{cycleIds:rows.map(c=>c.id)});
+   alert(result.queued+' confirmation email(s) queued.');
+   await route();
+ });
+ bulkTrack.onchange=()=>render();
  const target=el('div');
  const nav=el('div',null,'data-toolbar');
  const count=el('span');
@@ -234,16 +264,20 @@ function mlOverview(d){
      const status=c?(c.pathway_id||'pending'):'unpublished';
 
      return p.full_name.toLowerCase().includes(q)
-       &&(!filter.value||filter.value===status);
+       &&(!filter.value||filter.value===status||filter.value==='overdue'&&mlOverdue(c)||filter.value==='unsent'&&c?.pathway_id&&!mlEmail(c));
    });
 
    const pages=Math.max(1,Math.ceil(matches.length/size));
    page=Math.max(0,Math.min(page,pages-1));
 
    target.replaceChildren();
+   selectedCount.textContent=selected.size+' selected';
+   bulkAssign.disabled=!bulkTrack.value||!selected.size;
+   defaultAssign.disabled=!d.cycles.some(c=>selected.has(c.participant_id)&&mlOverdue(c));
+   bulkEmail.disabled=!d.cycles.some(c=>selected.has(c.participant_id)&&c.pathway_id&&!mlEmail(c));
 
    table(target,
-     ['Participant','Pathway','Deadline (IST)','Source','Actions'],
+     ['Select','Participant','Pathway','Deadline (IST)','Source','Confirmation email','Actions'],
      matches.slice(page*size,(page+1)*size).map(p=>{
        const c=cycles.get(p.id);
        const pathway=d.pathways.find(x=>x.id===c?.pathway_id);
@@ -270,9 +304,8 @@ function mlOverview(d){
            'Assign this pathway to '+p.full_name+'? Previous pathway progress will be archived if changed.'
          ))return;
 
-         await pathApi('/assign',{
-           participantId:p.id,
-           pathwayId:chooser.value
+         await pathApi('/assign-batch',{
+           pathwayId:chooser.value,rows:[row(c)]
          });
 
          await route();
@@ -287,11 +320,33 @@ function mlOverview(d){
 
        button(actions,'History',()=>showPathwayHistory(p));
 
+       const check=el('input');
+       check.type='checkbox';check.checked=selected.has(p.id);check.disabled=!c;
+       check.setAttribute('aria-label','Select '+p.full_name);
+       check.onchange=()=>{if(check.checked)selected.add(p.id);else selected.delete(p.id);render();};
+       const email=el('div',null,'allocation-email-status');
+       const job=mlEmail(c);
+       email.append(el('span',job?job.status:c?.pathway_id?'Not queued':'—'));
+       if(job?.sent_at)email.append(el('small',fmt(job.sent_at)));
+       if(job?.status==='FAILED'){
+         email.append(el('small',job.last_error||'Delivery failed'));
+         button(email,'Retry email',async()=>{
+           if(!confirm('Retry this confirmation email?'))return;
+           await allotmentApi('allotments/email/retry',{emailId:job.id});await route();
+         });
+       }else if(job?.status==='UNCERTAIN'){
+         email.append(el('small','Check sender mailbox; no automatic resend.'));
+       }else if(c?.pathway_id&&!job){
+         button(email,'Send confirmation',async()=>{
+           if(!confirm('Queue confirmation email for '+p.full_name+'?'))return;
+           await pathApi('/queue-emails',{cycleIds:[c.id]});await route();
+         });
+       }
        return [
-         p.full_name,
+         check,p.full_name,
          pathway?'Track '+pathway.code:c?'Awaiting selection':'Not published',
          mlDeadline(c),
-         c?.selection_source||'—',
+         c?.selection_source||'—',email,
          actions
        ];
      })
@@ -727,7 +782,7 @@ async function allotmentManagement(token){
          el('p','Track A — Machine Learning Foundations'),
          el('p','Track B — Neural Networks'),
          el('p','Both pathways hold equal importance. Choose your preferred pathway within 24 hours of receiving your notification.'),
-         el('p','Missing the first deadline triggers a reminder and another 24-hour selection window.')
+         el('p','After 24 hours, Team MSTC will manually allot Track A to non-selecting students. The separate pathway confirmation email will include the group link.')
        );
      }
 

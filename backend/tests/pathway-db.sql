@@ -80,6 +80,10 @@ BEGIN
     FROM public.pathways WHERE code='B';
 
     ASSERT track_a<>track_b,'Pathway IDs must be distinct';
+    UPDATE public.pathways SET community_url='https://chat.whatsapp.com/FictionalA' WHERE id=track_a;
+    UPDATE public.pathways SET community_url='https://chat.whatsapp.com/FictionalB' WHERE id=track_b;
+    UPDATE public.domains SET community_url='https://chat.whatsapp.com/FictionalSharedML' WHERE id=ml_domain;
+    UPDATE public.domains SET community_url='https://chat.whatsapp.com/FictionalBackend' WHERE id=backend_domain;
 
     -- ========================================================
     -- TEST 1: EXISTING REGISTRATION AND ALLOCATION
@@ -399,7 +403,14 @@ BEGIN
 
         processed:=processed+1;
 
-        ASSERT processed<=3,'Duplicate initial email claim';
+        ASSERT processed<=4,'Duplicate email claim';
+        IF job->>'kind'='ML_ALLOTMENT' THEN
+            ASSERT job->>'communityUrl' IS NULL,'Initial ML email leaked group';
+        ELSIF job->>'kind'='ML_PATHWAY_CHANGED' THEN
+            ASSERT job->>'communityUrl'='https://chat.whatsapp.com/FictionalB','Wrong self-selection group';
+        ELSE
+            ASSERT job->>'communityUrl'='https://chat.whatsapp.com/FictionalBackend','Backend link changed';
+        END IF;
 
         ASSERT NOT public.finish_email_job(
             (job->>'id')::uuid,
@@ -414,7 +425,7 @@ BEGIN
         ),'Could not record simulated email acceptance';
     END LOOP;
 
-    ASSERT processed=3,'Expected three initial emails';
+    ASSERT processed=4,'Expected three initial emails and one self-selection confirmation';
 
     SELECT id INTO STRICT deadline_cycle
     FROM public.participant_pathway_cycles
@@ -439,70 +450,22 @@ BEGIN
         initial_email_sent_at=now()-interval '25 hours'
     WHERE id=deadline_cycle;
 
-    PERFORM public.advance_ml_pathway_deadlines();
-    PERFORM public.advance_ml_pathway_deadlines();
-
-    ASSERT (
-        SELECT count(*) FROM public.email_outbox
-        WHERE cycle_id=deadline_cycle AND kind='ML_REMINDER'
-    )=1,'Incorrect reminder count';
-
-    ASSERT EXISTS (
-        SELECT 1 FROM public.participant_pathway_cycles
-        WHERE id=deadline_cycle AND pathway_id IS NULL
-    ),'Participant assigned before reminder acceptance';
-
-    job:=public.claim_email_job(1000);
-
-    ASSERT job->>'kind'='ML_REMINDER','Expected reminder email';
-
-    ASSERT public.finish_email_job(
-        (job->>'id')::uuid,
-        (job->>'leaseToken')::uuid,
-        'SENT','simulated-reminder',NULL
-    ),'Reminder acceptance failed';
-
-    ASSERT public.advance_ml_pathway_deadlines()=0,
-        'Participant auto-allotted too early';
-
-    RAISE NOTICE 'PASS 10: One reminder and full second selection window';
-
-
-    -- ========================================================
-    -- TEST 11: SIMULATE FINAL DEADLINE
-    -- ========================================================
-
-    UPDATE public.participant_pathway_cycles
-    SET
-        published_at=now()-interval '50 hours',
-        initial_email_sent_at=now()-interval '49 hours',
-        reminder_email_sent_at=now()-interval '25 hours'
-    WHERE id=deadline_cycle;
-
+    ASSERT public.advance_ml_pathway_deadlines()=0,'Deadline worker assigned a participant';
+    ASSERT NOT EXISTS (SELECT 1 FROM public.email_outbox WHERE cycle_id=deadline_cycle AND kind='ML_REMINDER'),'Reminder was queued';
+    ASSERT EXISTS (SELECT 1 FROM public.participant_pathway_cycles WHERE id=deadline_cycle AND pathway_id IS NULL),'Participant was auto-assigned';
     BEGIN
         PERFORM public.select_ml_pathway(deadline_user,track_b);
         RAISE EXCEPTION 'TEST FAILURE: Expired selection accepted';
     EXCEPTION WHEN OTHERS THEN
-        IF SQLERRM<>'SELECTION_DEADLINE_EXPIRED' THEN
-            RAISE;
-        END IF;
+        IF SQLERRM<>'SELECTION_DEADLINE_EXPIRED' THEN RAISE; END IF;
     END;
-
-    ASSERT public.advance_ml_pathway_deadlines()=1,
-        'Automatic allotment did not occur';
-
-    ASSERT public.advance_ml_pathway_deadlines()=0,
-        'Automatic allotment duplicated';
-
-    ASSERT EXISTS (
-        SELECT 1 FROM public.participant_pathway_cycles
-        WHERE id=deadline_cycle
-          AND pathway_id=track_a
-          AND selection_source='DEFAULT'
-    ),'Default Track A not assigned';
-
-    RAISE NOTICE 'PASS 11: Final deadline locks selection and assigns Track A';
-
+    ASSERT public.admin_assign_ml_pathways(admin_user,track_a,jsonb_build_array(jsonb_build_object(
+        'participantId',p_deadline,'cycleId',deadline_cycle,'expectedPathwayId',NULL,'overdueOnly',true)))=1,'Manual Track A failed';
+    ASSERT EXISTS (SELECT 1 FROM public.participant_pathway_cycles WHERE id=deadline_cycle AND pathway_id=track_a AND selection_source='ADMIN'),'Manual assignment missing';
+    ASSERT NOT EXISTS (SELECT 1 FROM public.email_outbox WHERE cycle_id=deadline_cycle AND kind='ML_PATHWAY_CHANGED'),'Manual assignment sent email automatically';
+    ASSERT public.admin_queue_ml_pathway_emails(admin_user,ARRAY[deadline_cycle])=1,'Manual email queue failed';
+    ASSERT public.admin_queue_ml_pathway_emails(admin_user,ARRAY[deadline_cycle])=0,'Duplicate manual email';
+    RAISE NOTICE 'PASS 10–11: Single deadline, manual Track A and deduplicated queue';
 
     -- ========================================================
     -- TEST 12: ADMIN REASSIGNMENT AND ARCHIVED PROGRESS
@@ -541,6 +504,8 @@ BEGIN
         WHERE cycle_id=cycle_b_new
     ),'Reassigned Track B inherited archived progress';
 
+    ASSERT NOT EXISTS (SELECT 1 FROM public.email_outbox WHERE cycle_id=cycle_b_new AND kind='ML_PATHWAY_CHANGED'),'Reassignment queued email automatically';
+    ASSERT public.admin_queue_ml_pathway_emails(admin_user,ARRAY[cycle_b_new])=1,'Reassignment email not queued';
     RAISE NOTICE 'PASS 12: Admin reassignment preserves history and resets progress';
 
 
@@ -643,3 +608,4 @@ END;
 $test$;
 
 ROLLBACK;
+

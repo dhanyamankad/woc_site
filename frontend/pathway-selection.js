@@ -36,8 +36,8 @@
 
         const deadline = new Date(state.deadline);
 
-        if (state.deadlineStage !== 'FINAL' && Date.now() >= deadline.getTime()) {
-            return 'The initial deadline has passed. You can still choose while your reminder is pending.';
+        if (Date.now() >= deadline.getTime()) {
+            return 'Your selection deadline has passed. Team MSTC will assign Track A manually.';
         }
 
         const label = deadline.toLocaleString('en-IN',{
@@ -133,7 +133,7 @@
         const footer = el('div',null,'ml-pathway-footer');
         const note = el(
             'p',
-            'Once confirmed, your pathway can only be changed by a WoC administrator.',
+            'Once confirmed, your pathway can only be changed by a WoC administrator. Your group link will be sent by email.',
             'ml-pathway-note'
         );
 
@@ -271,3 +271,4 @@
     update(window.wocPathwayState ?? null);
 
 })();
+

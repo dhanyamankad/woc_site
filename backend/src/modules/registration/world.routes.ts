@@ -36,7 +36,7 @@ worldRouter.get('/world',authenticate,async(req,res,next)=>{
        description: ml.pathway.description,
        mentors: ml.pathway.mentors,
        projects: ml.pathway.projects,
-       community_url: ml.pathway.community_url ?? track.community_url,
+       community_url: ml.pathway.community_url,
        pathwayId: ml.pathway.id,
        pathwayName: ml.pathway.name,
        pathwayCode: ml.pathway.code
@@ -83,7 +83,7 @@ worldRouter.get('/world',authenticate,async(req,res,next)=>{
    state:ml.state,
    selectionOpen:ml.selectionOpen,
    deadline:ml.deadline,
-   deadlineStage:ml.cycle?.reminder_email_sent_at?'FINAL':'INITIAL',
+   deadlineStage:'INITIAL',
 
    pathways:ml.options,
    selectedPathway:ml.pathway
@@ -188,3 +188,4 @@ worldRouter.post('/evaluations/submit',authenticate,async(req,res,next)=>{
  res.set('Cache-Control','private, no-store').status(201).json({submission:data});
  }catch(e){next(e);}
 });
+
