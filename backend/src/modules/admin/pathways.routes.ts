@@ -213,7 +213,7 @@ adminPathwayRouter.get('/pathways',wrap(async(_req,res)=>{
 
         paginate(offset =>
             db.from('participant_pathway_cycles')
-                .select('*')
+                .select('*,email_outbox(id,kind,status,attempts,sent_at,created_at,last_error)')
                 .eq('event_id',event.id)
                 .is('archived_at',null)
                 .order('id')
@@ -254,6 +254,38 @@ adminPathwayRouter.post('/pathways/assign',wrap(async(req,res)=>{
     res.json({ok:true,cycleId:result.data});
 }));
 
+
+// Review and assign one or many current cycles atomically; email sending is separate.
+adminPathwayRouter.post('/pathways/assign-batch',wrap(async(req,res)=>{
+    const body=z.object({
+        pathwayId:id,
+        rows:z.array(z.object({
+            participantId:id,cycleId:id,expectedPathwayId:id.nullable(),
+            overdueOnly:z.boolean()
+        }).strict()).min(1).max(500)
+    }).strict().parse(req.body);
+    if(new Set(body.rows.map(r=>r.participantId)).size!==body.rows.length){
+        throw new AppError('Duplicate participants.',400,'INVALID_BATCH');
+    }
+    await activePathway(body.pathwayId);
+    const result=await db.rpc('admin_assign_ml_pathways',{
+        p_admin:req.auth!.user.id,p_pathway:body.pathwayId,p_rows:body.rows
+    });
+    if(result.error)mapPathwayError(result.error);
+    res.json({updated:result.data});
+}));
+
+adminPathwayRouter.post('/pathways/queue-emails',wrap(async(req,res)=>{
+    const body=z.object({cycleIds:z.array(id).min(1).max(500)}).strict().parse(req.body);
+    if(new Set(body.cycleIds).size!==body.cycleIds.length){
+        throw new AppError('Duplicate cycles.',400,'INVALID_BATCH');
+    }
+    const result=await db.rpc('admin_queue_ml_pathway_emails',{
+        p_admin:req.auth!.user.id,p_cycles:body.cycleIds
+    });
+    if(result.error)mapPathwayError(result.error);
+    res.json({queued:result.data});
+}));
 
 // Independent pathway mentors, projects and community links
 
@@ -582,3 +614,4 @@ adminPathwayRouter.post('/allotments/publish-confirmed',wrap(async(req,res)=>{
 
     res.json({published:result.data});
 }));
+

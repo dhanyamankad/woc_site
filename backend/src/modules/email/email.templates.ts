@@ -64,7 +64,7 @@ export function renderWocEmail(job: WocEmailJob, origin: string) {
                 paragraphs=[
                     'Congratulations! You have been allotted the Machine Learning category.',
                     `Your confirmed pathway is Track ${job.pathwayCode} — ${job.pathwayName}.`,
-                    'Access your personalised dashboard to begin your learning journey.'
+                    'Access your personalised dashboard to begin your learning journey. Your pathway group link will be provided in a separate confirmation email.'
                 ];
             }else{
                 paragraphs=[
@@ -72,7 +72,8 @@ export function renderWocEmail(job: WocEmailJob, origin: string) {
                     'You now have the freedom to choose between two specialised learning pathways.',
                     'Both pathways hold equal importance. There is no priority system or preference ranking.',
                     'Please review the options carefully and confirm your preferred pathway on the dashboard within 24 hours of this notification.',
-                    'If you miss the initial deadline, you will receive a reminder and one final 24-hour selection window.'
+                    'After 24 hours, Team MSTC will manually allot Track A to participants who have not selected a pathway.',
+                    'Your pathway confirmation email will include the WhatsApp group link after your selection.'
                 ];
 
                 options=true;
@@ -114,13 +115,13 @@ export function renderWocEmail(job: WocEmailJob, origin: string) {
 
         case 'ML_PATHWAY_CHANGED':
 
-            subject='Your Machine Learning Pathway Has Been Updated | WoC 9.0';
-            heading='Your learning journey has been updated.';
+            subject='Your Machine Learning Pathway Is Confirmed | WoC 9.0';
+            heading='Your pathway is confirmed.';
 
             paragraphs=[
                 `Your current pathway is Track ${job.pathwayCode} — ${job.pathwayName}.`,
                 'Your dashboard will now reflect the resources, checkpoints and evaluations belonging to this pathway.',
-                'If you were previously assigned a different pathway, your previous progress has been archived.',
+                'Join the official WhatsApp group for your confirmed pathway using the link below.',
                 'Please sign in to continue your Winter of Code journey.'
             ];
             break;
@@ -132,8 +133,8 @@ export function renderWocEmail(job: WocEmailJob, origin: string) {
 
     let communityUrl: string | null = null;
 
-    if (job.kind === 'CATEGORY_ALLOTMENT' ||
-        job.kind === 'ML_ALLOTMENT') {
+    if ((job.kind === 'CATEGORY_ALLOTMENT' && job.categorySlug !== 'ai-ml') ||
+        job.kind === 'ML_PATHWAY_CHANGED' || job.kind === 'ML_DEFAULT_ASSIGNED') {
         try {
             const invite = new URL(job.communityUrl || '');
 
@@ -149,6 +150,12 @@ export function renderWocEmail(job: WocEmailJob, origin: string) {
         }
     }
 
+    if ((job.kind === 'ML_PATHWAY_CHANGED' || job.kind === 'ML_DEFAULT_ASSIGNED') &&
+        (!communityUrl || !job.pathwayName || !job.pathwayCode)) {
+        throw new Error('Missing pathway confirmation details or WhatsApp group link');
+    }
+
+    const groupLabel = job.kind === 'CATEGORY_ALLOTMENT' ? 'category' : 'pathway';
     const pathwayText=options
         ? [
             '',
@@ -169,7 +176,7 @@ export function renderWocEmail(job: WocEmailJob, origin: string) {
         ...pathwayText,
         '',
         `${action}: ${url}`,
-        ...(communityUrl ? [`MANDATORY ACTION REQUIRED: Joining your allotted category's WhatsApp group is compulsory. Please join immediately: ${communityUrl}`] : []),
+        ...(communityUrl ? [`MANDATORY ACTION REQUIRED: Joining your allotted ${groupLabel}'s WhatsApp group is compulsory. Please join immediately: ${communityUrl}`] : []),
         '',
         'Happy coding!',
         'Team MSTC',
@@ -226,7 +233,7 @@ ${escapeHtml(action)} &rarr;
 ${communityUrl ? `
 <div style="margin:26px 0;padding:18px;background:#153b33;border:1px solid #81b8a5;border-radius:8px;">
 <p style="margin:0 0 12px;color:#fff8ea;font-weight:bold;">Mandatory: Join your official WhatsApp group</p>
-<p style="margin:0 0 16px;color:#d2e2d8;">Joining your allotted category's WhatsApp group is compulsory for all Winter of Code 9.0 participants. All important announcements, instructions, deadlines and mentor communications will be shared through this group. Please join immediately upon receiving this email.</p>
+<p style="margin:0 0 16px;color:#d2e2d8;">Joining your allotted ${groupLabel}'s WhatsApp group is compulsory for all Winter of Code 9.0 participants. All important announcements, instructions, deadlines and mentor communications will be shared through this group. Please join immediately upon receiving this email.</p>
 <table role="presentation" cellspacing="0" cellpadding="0">
 <tr><td bgcolor="#e3bd78" style="border-radius:6px;">
 <a href="${escapeHtml(communityUrl)}" style="display:inline-block;padding:13px 18px;color:#0d2925;text-decoration:none;font-weight:bold;">Join WhatsApp Group &rarr;</a>
@@ -247,3 +254,4 @@ Official participant notification
 
     return {subject,text,html};
 }
+

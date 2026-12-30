@@ -71,14 +71,6 @@ export async function processEmailQueue() {
     };
 
     try{
-        const advance=await db.rpc('advance_ml_pathway_deadlines');
-
-        if(advance.error){
-            throw new Error('Deadline processing failed');
-        }
-
-        stats.automaticAllotments=Number(advance.data||0);
-
         for(let i=0;i<6&&Date.now()<deadline;i++){
 
             const claim=await db.rpc('claim_email_job',{
@@ -106,7 +98,9 @@ export async function processEmailQueue() {
                 try{
                     message=renderWocEmail(job,env.appOrigin);
                 }catch{
-                    errorMessage='Email template generation failed';
+                    errorMessage=job.kind==='ML_PATHWAY_CHANGED'||job.kind==='ML_DEFAULT_ASSIGNED'
+                        ? 'Missing or invalid pathway details or WhatsApp group link'
+                        : 'Email template generation failed';
                 }
 
                 if(message){
@@ -180,3 +174,4 @@ export async function processEmailQueue() {
         transporter.close();
     }
 }
+

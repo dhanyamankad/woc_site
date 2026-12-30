@@ -108,17 +108,14 @@ export async function getMLScope(
   checkPathwayResult(options);
 
   const initialSentAt = current.initial_email_sent_at;
-  const reminderSentAt = current.reminder_email_sent_at;
 
-  const deadline = reminderSentAt
-    ? new Date(Date.parse(reminderSentAt) + DAY_MS).toISOString()
-    : initialSentAt
+  const deadline = initialSentAt
       ? new Date(Date.parse(initialSentAt) + DAY_MS).toISOString()
       : null;
 
   const expired = Boolean(
-    reminderSentAt &&
-    Date.now() >= Date.parse(reminderSentAt) + DAY_MS
+    initialSentAt &&
+    Date.now() >= Date.parse(initialSentAt) + DAY_MS
   );
 
   return {
@@ -160,6 +157,12 @@ export function mapPathwayError(
   error: { message: string; code?: string }
 ): never {
   switch (error.message) {
+    case 'PATHWAY_EMAIL_IN_FLIGHT':
+      throw new AppError('A pathway email is currently being sent. Please retry shortly.',409,'PATHWAY_EMAIL_IN_FLIGHT');
+    case 'STALE_PATHWAY':
+      throw new AppError('A pathway changed after review. Refresh and try again.',409,'STALE_PATHWAY');
+    case 'PATHWAY_LINK_MISSING':
+      throw new AppError('Configure a valid WhatsApp link for the selected pathway first.',409,'PATHWAY_LINK_MISSING');
     case 'PATHWAY_ALREADY_SELECTED':
       throw new AppError(
         'Your pathway is already confirmed. Contact MSTC to request a change.',
@@ -205,3 +208,4 @@ export function mapPathwayError(
       );
   }
 }
+
