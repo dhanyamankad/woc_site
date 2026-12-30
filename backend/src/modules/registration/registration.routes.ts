@@ -4,6 +4,7 @@ import { authenticate } from '../../middleware/authenticate';
 import { supabaseAdmin } from '../../config/supabase';
 import { env } from '../../config/env';
 import { AppError } from '../../utils/AppError';
+import { academicYearFromEmail } from '../../utils/academicYear';
 
 import { getMLScope } from './pathways.service';
 
@@ -11,11 +12,8 @@ export const registrationRouter = Router();
 const domain = z.enum(['python','ai-ml','backend','system-design']);
 const schema = z.object({
   name: z.string().trim().min(1).max(120),
-  academicYear: z.enum(['FIRST','SECOND','THIRD','FINAL','MASTERS']),
+  academicYear: z.enum(['FIRST','SECOND','THIRD','FINAL','MASTERS']).optional(),
   preferences: z.array(domain).min(3).max(4)
-}).superRefine((v,ctx) => {
-  const expected = v.academicYear === 'FIRST' ? 4 : 3;
-  if(v.preferences.length !== expected || new Set(v.preferences).size !== expected || (v.academicYear !== 'FIRST' && v.preferences.includes('python'))) ctx.addIssue({code:'custom',path:['preferences'],message:`Choose ${expected} distinct eligible tracks.`});
 });
 
 registrationRouter.get('/registration/status', async (_req: Request, res: Response, next: NextFunction) => {
@@ -35,10 +33,16 @@ registrationRouter.post('/register', (req: Request, _res: Response, next: NextFu
   next();
 }, authenticate, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const {name,preferences,academicYear} = schema.parse(req.body);
+    const {name,preferences,academicYear: submittedYear} = schema.parse(req.body);
     const user = req.auth!.user;
     if (!/^[^@]+@dau\.ac\.in$/i.test(user.email)) {
       throw new AppError('Only DAU accounts are accepted.',403,'EMAIL_DOMAIN_NOT_ALLOWED');
+    }
+    const academicYear = academicYearFromEmail(user.email) ?? submittedYear;
+    if (!academicYear) throw new AppError('Select your academic year.',400,'VALIDATION_ERROR');
+    const expected = academicYear === 'FIRST' ? 4 : 3;
+    if (preferences.length !== expected || new Set(preferences).size !== expected || (academicYear !== 'FIRST' && preferences.includes('python'))) {
+      throw new AppError(`Your student ID determines your eligible tracks. Choose ${expected} distinct eligible tracks.`,400,'VALIDATION_ERROR');
     }
     const {data,error} = await supabaseAdmin.rpc('register_woc',{
       p_user_id:user.id,p_full_name:name,p_preferences:preferences,p_academic_year:academicYear
