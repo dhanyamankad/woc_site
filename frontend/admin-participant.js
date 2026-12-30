@@ -12,7 +12,7 @@ window.openParticipantEditor=async(p,domains,refresh)=>{
 const token=++generation,base='/api/admin/participants/'+p.id;dialog.replaceChildren();
 const header=el('header');const title=el('div');title.append(el('p','PARTICIPANT MANAGEMENT','eyebrow'),el('h2',p.full_name),el('p',p.profiles?.email||'','muted'));const close=el('button','Close ×');close.onclick=()=>dialog.close();header.append(title,close);dialog.append(header);
 const form=el('form');const name=field(form,'Registered name',el('input'));name.value=p.full_name;name.required=true;name.maxLength=120;
-const year=field(form,'Academic year',select([['','Select year'],['FIRST','First Year'],['SECOND','Second Year'],['THIRD','Third Year'],['FINAL','Final Year'],['MASTERS','Masters']],p.academic_year));year.required=true;
+const year=field(form,'Academic year',select([['','Select year'],['FIRST','First Year'],['SECOND','Second Year'],['THIRD','Third Year'],['FINAL','Final Year'],['MASTERS','Masters']],p.academic_year));year.required=true;const idMatch=(p.profiles?.email||'').trim().match(/^([0-9]{4})([0-9])[0-9]{4}@dau[.]ac[.]in$/i);const detectedYear=idMatch&&idMatch[2]!=='0'?'MASTERS':({'2026':'FIRST','2025':'SECOND','2024':'THIRD','2023':'FINAL'})[idMatch?.[1]]||'';if(detectedYear){year.value=detectedYear;year.disabled=true;year.title='Verified from DAU student ID';}
 const status=field(form,'Application status',select(['PENDING','APPROVED','REJECTED'].map(x=>[x,x]),p.application_status));
 const choices=[['','Unassigned'],...domains.map(d=>[d.id,d.name])];const domain=field(form,'Assigned track',select(choices,p.current_domain_id));
 const archived=el('input');archived.type='checkbox';archived.checked=!!p.archived_at;field(form,'Archive registration (preserve history)',archived);
