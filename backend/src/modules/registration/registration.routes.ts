@@ -4,7 +4,7 @@ import { authenticate } from '../../middleware/authenticate';
 import { supabaseAdmin } from '../../config/supabase';
 import { env } from '../../config/env';
 import { AppError } from '../../utils/AppError';
-import { academicYearFromEmail } from '../../utils/academicYear';
+import { academicYearFromEmail, requiresAcademicYearReview } from '../../utils/academicYear';
 
 import { getMLScope } from './pathways.service';
 
@@ -38,6 +38,9 @@ registrationRouter.post('/register', (req: Request, _res: Response, next: NextFu
     if (!/^[^@]+@dau\.ac\.in$/i.test(user.email)) {
       throw new AppError('Only DAU accounts are accepted.',403,'EMAIL_DOMAIN_NOT_ALLOWED');
     }
+    if (requiresAcademicYearReview(user.email)) {
+      throw new AppError('Your student ID needs academic year verification. Please contact MSTC before registering.',400,'ACADEMIC_YEAR_REVIEW_REQUIRED');
+    }
     const academicYear = academicYearFromEmail(user.email) ?? submittedYear;
     if (!academicYear) throw new AppError('Select your academic year.',400,'VALIDATION_ERROR');
     const expected = academicYear === 'FIRST' ? 4 : 3;
@@ -50,6 +53,7 @@ registrationRouter.post('/register', (req: Request, _res: Response, next: NextFu
     if(error) {
       if(error.code==='23505') throw new AppError('You are already registered.',409,'ALREADY_REGISTERED');
       if(error.message==='REGISTRATION_CLOSED') throw new AppError('Registrations are closed.',403,'REGISTRATION_CLOSED');
+      if(error.message==='ACADEMIC_YEAR_REVIEW_REQUIRED') throw new AppError('Your student ID needs academic year verification. Please contact MSTC before registering.',400,'ACADEMIC_YEAR_REVIEW_REQUIRED');
       if(error.code==='22023') throw new AppError('Invalid registration preferences.',400,'VALIDATION_ERROR');
       if(error.code==='42501') throw new AppError('Registration not permitted.',403,'REGISTRATION_FORBIDDEN');
       throw new AppError('Unable to save registration.',500,'REGISTRATION_FAILED');

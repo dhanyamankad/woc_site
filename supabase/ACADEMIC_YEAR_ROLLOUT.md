@@ -1,13 +1,14 @@
 # DAU ID-based academic year rollout (WoC 9.0)
 
-Apply `migrations/202612300001_id_based_academic_year.sql` to the production Supabase project after the preceding migrations. It is transactional and can be reapplied safely; it updates only mismatched, recognized IDs for the active event. The API and frontend changes are compatible with the preceding DB schema.
+Apply `migrations/202612300001_id_based_academic_year.sql` then `migrations/202612300002_correct_programme_codes.sql` to the production Supabase project after the preceding migrations. If 001 was already applied, run only 002. It is transactional and can be reapplied safely; it updates only mismatched, recognized IDs for the active event. The API and frontend changes are compatible with the preceding DB schema.
 
-The digit immediately following the four-digit cohort is the programme indicator. Nonzero = MASTERS; zero = undergraduate, keeping the existing 2026 FIRST, 2025 SECOND, 2024 THIRD, 2023 FINAL mapping. Unrecognized emails/cohorts retain the manual selection. Update the undergraduate cohort mapping for a new WoC edition.
+The digit immediately following the four-digit cohort is the programme indicator. Digit 1 = MASTERS; digits 0 and 3 = undergraduate, keeping the existing 2026 FIRST, 2025 SECOND, 2024 THIRD, 2023 FINAL mapping. Other programme digits require organizer verification; public registration is not permitted to self-classify these IDs. Existing unrecognized IDs are left unchanged and can be reviewed in the admin editor. Legacy nonnumeric emails and unrecognized undergraduate cohorts retain manual selection. Update the undergraduate cohort mapping for a new WoC edition.
 
 Before migration, preview the counts (no personal data):
 ```sql
 select p.academic_year as stored_year,
-  case when substring(pr.email,5,1) <> '0' then 'MASTERS'
+  case when substring(pr.email,5,1) = '1' then 'MASTERS'
+       when substring(pr.email,5,1) not in ('0','3') then null
        when left(pr.email,4)='2026' then 'FIRST'
        when left(pr.email,4)='2025' then 'SECOND'
        when left(pr.email,4)='2024' then 'THIRD'
@@ -44,3 +45,5 @@ where p.academic_year='MASTERS' and p.archived_at is null;
 Existing track rankings and assignments are not changed by this classification migration. Bulk allocation already excludes non-first-year participants from new Python allocations. The individual editor retains its existing deliberate eligibility override for assignments; the academic-year field itself is locked for recognized IDs.
 
 Run the unit tests and `backend/tests/academic-year-db.sql` on staging. Do not open production registration for testing.
+
+For affected first-year participants who registered while incorrectly classified as Masters, review the number with only three saved preferences before making any changes. The correction does not invent a Python ranking or change an existing assignment.
