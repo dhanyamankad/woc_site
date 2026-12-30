@@ -788,6 +788,7 @@ async function allotmentManagement(token){
 
      previewText.append(
        el('p','Visit your WoC dashboard to begin your learning journey.'),
+       el('p','For any queries, contact: Dhanya Mankad - +91 6355875545'),
        el('p','Team MSTC')
      );
    }
