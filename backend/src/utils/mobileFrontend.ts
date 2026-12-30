@@ -27,7 +27,8 @@ export function upgradeMobileFrontend(html:string):string{
  ["w.completed?'Completed ✓':'Published'","'Available'"],
  ["w.completed?'COMPLETED':'CHECKPOINT'","'PUBLISHED'"],
  ["if(u.protocol!=='https:')continue","if(!['https:','http:'].includes(u.protocol))continue"],
- ["Mentor details and showcase are not published in this version.","Your track mentors and projects appear below."]
+ ["Mentor details and showcase are not published in this version.","Your track mentors and projects appear below."],
+ ["'No published checkpoints yet'","' Winter of Code starts on 1 January 2027. Checkpoints will be published soon.'"]
  ];
  for(const [from,to] of patches){if(html.includes(from))html=html.replace(from,()=>to);}
  return html;

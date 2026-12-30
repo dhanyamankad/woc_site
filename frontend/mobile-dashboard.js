@@ -124,9 +124,13 @@
         const percentage = total
             ? Math.round(completed / total * 100) : 0;
 
-        const key = JSON.stringify(
+        const checkpointMessage = document.getElementById('trailCount')?.textContent;
+        const awaitingPublication = !total && checkpointMessage === 'Winter of Code starts on 1 January 2027. Checkpoints will be published soon.';
+
+        const key = JSON.stringify([
+            awaitingPublication,
             weeks.map(w => [w.id, w.completed])
-        );
+        ]);
 
         if (progress.dataset.key === key) return;
         progress.dataset.key = key;
@@ -159,7 +163,9 @@
             ? window.wocMLPathwayId
                 ? `${completed} of ${total} checkpoints completed`
                 : `${completed} of ${total} published checkpoints`
-            : 'Your lanterns will light as checkpoints are published and completed.';
+            : awaitingPublication
+                ? checkpointMessage
+                : 'Your lanterns will light as checkpoints are published and completed.';
 
         progress.append(label, title, rail, note);
 
