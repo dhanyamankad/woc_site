@@ -28,7 +28,8 @@ export function upgradeMobileFrontend(html:string):string{
  ["w.completed?'COMPLETED':'CHECKPOINT'","'PUBLISHED'"],
  ["if(u.protocol!=='https:')continue","if(!['https:','http:'].includes(u.protocol))continue"],
  ["Mentor details and showcase are not published in this version.","Your track mentors and projects appear below."],
- ["'No published checkpoints yet'","'Winter of Code starts on 1 January 2027. Checkpoints will be published soon.'"]
+ ["'No published checkpoints yet'","'Winter of Code starts on 1 January 2027. Checkpoints will be published soon.'"],
+ ['<button disabled class="whatsapp-badge" type="button">WhatsApp community · Coming soon</button>','<button disabled hidden style="display:none" class="whatsapp-badge" type="button">Join WhatsApp group</button>']
  ];
  for(const [from,to] of patches){if(html.includes(from))html=html.replace(from,()=>to);}
  return html;

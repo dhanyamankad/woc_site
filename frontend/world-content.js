@@ -6,6 +6,25 @@ const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.te
 const fmt=v=>new Date(v).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'});
 const safe=v=>{try{const u=new URL(v);return ['https:','http:'].includes(u.protocol)?u.href:null;}catch{return null;}};
 function link(text,url){const href=safe(url);if(!href)return null;const a=el('a',text,'dispatch-link');a.href=href;a.target='_blank';a.rel='noopener noreferrer';return a;}
+const communityButton=world.querySelector('.whatsapp-badge');
+function assignedGroup(d){
+ if(!d?.registered||d.status!=='APPROVED'||!d.track)return null;
+ if((d.track.slug==='ai-ml'||d.mlPathway)&&!d.mlPathway?.selectedPathway)return null;
+ try{
+   const u=new URL(d.track.community_url);
+   return u.protocol==='https:'&&u.hostname==='chat.whatsapp.com'&&!u.username&&!u.password&&!u.port&&/^\/[A-Za-z0-9]+\/?$/.test(u.pathname)?u.href:null;
+ }catch{return null;}
+}
+function updateCommunityButton(d){
+ if(!communityButton)return;
+ const href=assignedGroup(d);
+ communityButton.textContent='Join WhatsApp group';
+ communityButton.disabled=!href;
+ communityButton.hidden=!href;
+ communityButton.style.display=href?'':'none';
+ communityButton.onclick=href?()=>window.open(href,'_blank','noopener,noreferrer'):null;
+}
+updateCommunityButton(null);
 const mission=el('section',null,'world-live-panel'), lab=el('section',null,'world-live-panel');
 const missionAnchor=$('worldAllocation'),labAnchor=$('worldMentor');
 if(missionAnchor)missionAnchor.after(mission);else world.append(mission);
@@ -19,7 +38,7 @@ function updateBadge(){const unread=(data?.notifications||[]).filter(x=>!x.read_
 dialog.setAttribute('aria-label','Winter dispatches');
 dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();});
 const native=window.fetch;
-function clear(){seq++;data=null;
+function clear(){seq++;data=null;updateCommunityButton(null);
  window.wocPathwayState=null;
  window.dispatchEvent(new CustomEvent('woc-ml-pathway',{detail:null}));savingRead=false;feedback.hidden=true;mission.replaceChildren();lab.replaceChildren();button.hidden=true;dialog.replaceChildren();if(dialog.open)dialog.close();}
 function heading(parent,title,body){parent.append(el('h3',title));if(body)parent.append(el('p',body,'world-live-muted'));}
@@ -36,6 +55,7 @@ function statusText(d){
  }
 if(d.status==='ARCHIVED')return 'Your registration has been archived. Contact MSTC for assistance.';if(d.status==='REJECTED')return 'Your application was not approved. Learning resources are unavailable. Contact MSTC for clarification.';if(d.status==='PENDING')return 'Your application is under review. Your assigned track will appear once MSTC completes allocation.';return d.track?'You have been assigned to '+d.track.name+'. Your weekly resources are in the Knowledge Vault.':'Your application is approved. Track allocation is pending.';}
 function render(){
+ updateCommunityButton(data);
  mission.replaceChildren();lab.replaceChildren();if(!data?.registered){button.hidden=true;return;}
  const d=data;
  const previous=window.wocPathwayState;
