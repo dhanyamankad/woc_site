@@ -16,6 +16,7 @@ import { authModuleRouter, frontendAuthRouter } from './modules/auth/auth.routes
 import { workspaceRouter } from './modules/admin/workspaces.routes';
 import { adminPathwayRouter } from './modules/admin/pathways.routes';
 import { adminRouter, requireAdmin } from './modules/admin/admin.routes';
+import { allocationRouter } from './modules/admin/allocation.routes';
 import { authenticate } from './middleware/authenticate';
 import { worldRouter } from './modules/registration/world.routes';
 import { registrationRouter } from './modules/registration/registration.routes';
@@ -124,6 +125,7 @@ export function createApp(): Express {
   app.use('/api/auth', authModuleRouter);
 
   app.use('/api/admin', adminRouter);
+  app.use('/api/admin', allocationRouter);
   app.use('/api/admin', workspaceRouter);
   app.use('/api/admin', adminPathwayRouter);
 
