@@ -243,3 +243,39 @@
         animation:none;
     }
 }
+
+/* ML overview: compact metrics and readable participant cards on phones only. */
+@media(max-width:850px){
+ #hq .ml-overview-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}
+ #hq .ml-overview-metrics .metric{min-width:0;padding:14px 12px;display:flex;flex-direction:column;justify-content:space-between}
+ #hq .ml-overview-metrics .metric span{overflow-wrap:anywhere;line-height:1.35}
+ #hq .ml-overview-metrics .metric strong{font-size:30px;line-height:1.2}
+ #hq .ml-assignment-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}
+ #hq .ml-assignment-toolbar>span,#hq .ml-assignment-toolbar>label{grid-column:1/-1}
+ #hq .ml-assignment-toolbar>label{display:grid;gap:6px;color:#c2d5ce;font-size:12px}
+ #hq .ml-assignment-toolbar>label select{width:100%;min-width:0}
+ #hq .ml-assignment-toolbar button{width:100%;min-width:0;margin:0;white-space:normal;overflow-wrap:anywhere}
+ #hq .ml-assignment-table{min-width:0;max-width:100%}
+ #hq .ml-assignment-table .table-scroll{overflow:visible;max-height:none;border:0}
+ #hq .ml-assignment-table table,#hq .ml-assignment-table tbody{display:block;min-width:0;width:100%}
+ #hq .ml-assignment-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ #hq .ml-assignment-table tbody tr{display:grid;grid-template-columns:minmax(0,1fr);gap:0;border:1px solid #81b8a555;border-radius:8px;background:#10332c;margin:0 0 12px;padding:4px 12px}
+ #hq .ml-assignment-table td{display:grid;grid-template-columns:minmax(0,41%) minmax(0,1fr);gap:10px;align-items:start;min-width:0;padding:10px 0;overflow-wrap:anywhere}
+ #hq .ml-assignment-table td::before{content:attr(data-label);color:#b5d3c6;font-size:11px;font-weight:700;line-height:1.5;align-self:center}
+ #hq .ml-assignment-table td:nth-child(2){color:#9ef2d3;font-size:16px;font-weight:800}
+ #hq .ml-assignment-table td:last-child{border-bottom:0;display:block}
+ #hq .ml-assignment-table td:last-child::before{display:block;margin-bottom:8px}
+ #hq .ml-assignment-table input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0;align-self:center;justify-self:start}
+ #hq .ml-assignment-table .allocation-email-status{min-width:0;gap:5px}
+ #hq .ml-assignment-table .allocation-email-status button{margin:4px 0 0;max-width:100%;white-space:normal}
+ #hq .ml-assignment-table .ml-admin-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}
+ #hq .ml-assignment-table .ml-admin-actions select{grid-column:1/-1;min-width:0;width:100%}
+ #hq .ml-assignment-table .ml-admin-actions button{width:100%;margin:0;min-width:0}
+ #hq .ml-assignment-pagination{justify-content:space-between;gap:6px}
+ #hq .ml-assignment-pagination button{margin:0}
+ #hq .ml-assignment-pagination span{font-size:12px;text-align:center;flex:1;min-width:75px}
+}
+@media(max-width:360px){
+ #hq .ml-assignment-toolbar{grid-template-columns:minmax(0,1fr)}
+ #hq .ml-overview-metrics .metric{padding:12px 8px}
+}
