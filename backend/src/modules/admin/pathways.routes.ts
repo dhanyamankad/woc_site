@@ -213,7 +213,7 @@ adminPathwayRouter.get('/pathways',wrap(async(_req,res)=>{
 
         paginate(offset =>
             db.from('participant_pathway_cycles')
-                .select('*,email_outbox(id,kind,status,attempts,sent_at,created_at,last_error)')
+                .select('*,email_outbox(id,kind,status,attempts,sent_at,created_at,last_error,dedupe_key)')
                 .eq('event_id',event.id)
                 .is('archived_at',null)
                 .order('id')
@@ -285,6 +285,30 @@ adminPathwayRouter.post('/pathways/queue-emails',wrap(async(req,res)=>{
     });
     if(result.error)mapPathwayError(result.error);
     res.json({queued:result.data});
+}));
+
+// Final ML reminders are manual and independent of confirmation emails.
+adminPathwayRouter.post('/pathways/queue-reminders',wrap(async(req,res)=>{
+    const body=z.object({
+        cycleIds:z.array(id).min(1).max(500),
+        deadline:z.string().datetime({offset:true})
+    }).strict().parse(req.body);
+    if(new Set(body.cycleIds).size!==body.cycleIds.length){
+        throw new AppError('Duplicate cycles.',400,'INVALID_BATCH');
+    }
+    if(Date.parse(body.deadline)<=Date.now()){
+        throw new AppError('The reminder deadline must be in the future.',400,'INVALID_REMINDER_DEADLINE');
+    }
+    const result=await db.rpc('admin_queue_ml_reminders',{
+        p_admin:req.auth!.user.id,p_cycles:body.cycleIds,p_deadline:body.deadline
+    });
+    if(result.error){
+        if(result.error.message==='INVALID_REMINDER_DEADLINE'){
+            throw new AppError('Choose a future date with a deadline of 11:59 PM IST.',400,'INVALID_REMINDER_DEADLINE');
+        }
+        mapPathwayError(result.error);
+    }
+    res.json({queued:result.data,skipped:body.cycleIds.length-Number(result.data)});
 }));
 
 // Independent pathway mentors, projects and community links

@@ -35,7 +35,7 @@ pathwayRouter.get('/pathways', authenticate, async (req, res, next) => {
             state: scope.state,
             selectionOpen: scope.selectionOpen,
             deadline: scope.deadline,
-            deadlineStage: 'INITIAL',
+            deadlineStage: scope.cycle?.final_selection_deadline ? 'FINAL' : 'INITIAL',
             pathways: scope.options,
             selectedPathway: scope.pathway,
             selectionSource: scope.cycle?.selection_source ?? null

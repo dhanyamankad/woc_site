@@ -94,16 +94,26 @@ function settings(){const s=section('Active event settings');let name,url,archiv
 
 let mlTab='overview';
 
+function mlDeadlineValue(c){
+ return c?.final_selection_deadline ? Date.parse(c.final_selection_deadline):
+   c?.initial_email_sent_at ? Date.parse(c.initial_email_sent_at)+86400000:null;
+}
 function mlOverdue(c){
- return !!(c&&!c.pathway_id&&c.initial_email_sent_at&&
-   Date.now()>=Date.parse(c.initial_email_sent_at)+86400000);
+ const deadline=mlDeadlineValue(c);
+ return !!(c&&!c.pathway_id&&deadline!==null&&Date.now()>=deadline);
 }
 function mlDeadline(c){
  if(!c)return 'Not published';
  if(c.pathway_id)return 'Selection completed';
- if(!c.initial_email_sent_at)return 'Awaiting initial email';
- return mlOverdue(c)?'Expired — admin assignment needed':
-   fmt(new Date(Date.parse(c.initial_email_sent_at)+86400000));
+ const deadline=mlDeadlineValue(c);
+ if(deadline===null)return 'Awaiting initial email';
+ return mlOverdue(c)?'Expired — admin assignment needed':fmt(new Date(deadline));
+}
+function mlReminder(c){
+ return (c?.email_outbox||[]).find(e=>e.kind==='ML_REMINDER'&&e.dedupe_key==='ml-final-reminder:'+c.id);
+}
+function mlCanRemind(c){
+ return !!(c&&!c.pathway_id&&!c.archived_at&&!mlReminder(c));
 }
 function mlEmail(c){
  return (c?.email_outbox||[]).find(e=>e.kind==='ML_PATHWAY_CHANGED'||e.kind==='ML_DEFAULT_ASSIGNED');
@@ -190,7 +200,7 @@ function mlOverview(d){
  }
  const list=section(
    'Pathway assignments',
-   'After 24 hours, select overdue participants and assign Track A manually. Assignments and email notifications are separate actions. Reassignment archives the previous progress.'
+   'After the selection deadline, assign overdue participants to Track A manually. Assignments and email notifications are separate actions. Reassignment archives the previous progress.'
  );
 
  list.classList.add('ml-assignment-section');
@@ -216,6 +226,7 @@ function mlOverview(d){
  list.append(toolbar);
  const selectedCount=el('span');
  toolbar.append(selectedCount);
+ button(toolbar,'Select all pending',()=>{selected.clear();for(const c of d.cycles.filter(c=>!c.pathway_id))selected.add(c.participant_id);render();});
  button(toolbar,'Select all overdue',()=>{selected.clear();for(const c of d.cycles.filter(mlOverdue))selected.add(c.participant_id);render();});
  button(toolbar,'Select all assigned without email',()=>{selected.clear();for(const c of d.cycles.filter(c=>c.pathway_id&&!mlEmail(c)))selected.add(c.participant_id);render();});
  button(toolbar,'Clear selection',()=>{selected.clear();render();});
@@ -245,6 +256,35 @@ function mlOverview(d){
    await route();
  });
  bulkTrack.onchange=()=>render();
+
+ const reminderBox=el('div',null,'workspace-form');
+ list.append(reminderBox);
+ reminderBox.append(el('h4','Final ML subtrack reminder'));
+ reminderBox.append(el('p','Email pending students only. The selected recipients can choose a subtrack until 11:59 PM IST on the reminder date. No track is assigned by this action.','muted'));
+ const reminderToolbar=el('div',null,'data-toolbar ml-assignment-toolbar');
+ reminderBox.append(reminderToolbar);
+ const reminderDate=field(reminderToolbar,'Reminder deadline date (IST)',dateInput(new Date()).slice(0,10),'date');
+ reminderDate.min=dateInput(new Date()).slice(0,10);
+ const reminderCount=el('span');
+ reminderToolbar.append(reminderCount);
+ function remindable(onlySelected){
+   return d.cycles.filter(c=>mlCanRemind(c)&&(!onlySelected||selected.has(c.participant_id)));
+ }
+ async function queueReminders(onlySelected){
+   const rows=remindable(onlySelected);
+   if(!rows.length)return;
+   if(!reminderDate.value)throw Error('Choose a deadline date.');
+   const deadline=dateValue(reminderDate.value+'T23:59');
+   if(!deadline||Date.parse(deadline)<=Date.now())throw Error('Choose a future deadline.');
+   const label=fmt(deadline)+' IST';
+   if(!confirm('Queue final reminders for '+rows.length+' pending student(s)?\n\nDeadline: '+label+'\n\nThe email states that students who do not select a subtrack by this deadline will be allotted Track A. No contact line is included. This action does not allot a track.'))return;
+   const result=await pathApi('/queue-reminders',{cycleIds:rows.map(c=>c.id),deadline});
+   alert(result.queued+' reminder(s) queued; '+result.skipped+' skipped (already queued or no longer pending).');
+   await route();
+ }
+ const remindSelected=button(reminderToolbar,'Send reminder to selected pending',()=>queueReminders(true));
+ const remindAll=button(reminderToolbar,'Send reminder to all pending',()=>queueReminders(false));
+
  const target=el('div',null,'ml-assignment-table');
  const nav=el('div',null,'data-toolbar ml-assignment-pagination');
  const count=el('span');
@@ -276,9 +316,13 @@ function mlOverview(d){
    bulkAssign.disabled=!bulkTrack.value||!selected.size;
    defaultAssign.disabled=!d.cycles.some(c=>selected.has(c.participant_id)&&mlOverdue(c));
    bulkEmail.disabled=!d.cycles.some(c=>selected.has(c.participant_id)&&c.pathway_id&&!mlEmail(c));
+   const allPending=remindable(false).length, selectedPending=remindable(true).length;
+   reminderCount.textContent=allPending+' eligible · '+selectedPending+' selected';
+   remindAll.disabled=!allPending;
+   remindSelected.disabled=!selectedPending;
 
    table(target,
-     ['Select','Participant','Pathway','Deadline (IST)','Source','Confirmation email','Actions'],
+     ['Select','Participant','Pathway','Deadline (IST)','Source','Reminder / confirmation email','Actions'],
      matches.slice(page*size,(page+1)*size).map(p=>{
        const c=cycles.get(p.id);
        const pathway=d.pathways.find(x=>x.id===c?.pathway_id);
@@ -326,13 +370,13 @@ function mlOverview(d){
        check.setAttribute('aria-label','Select '+p.full_name);
        check.onchange=()=>{if(check.checked)selected.add(p.id);else selected.delete(p.id);render();};
        const email=el('div',null,'allocation-email-status');
-       const job=mlEmail(c);
-       email.append(el('span',job?job.status:c?.pathway_id?'Not queued':'—'));
+       const job=c?.pathway_id?mlEmail(c):mlReminder(c);
+       email.append(el('span',job?(c?.pathway_id?'':'Reminder: ')+job.status:c?.pathway_id?'Not queued':c?'Reminder not queued':'—'));
        if(job?.sent_at)email.append(el('small',fmt(job.sent_at)));
        if(job?.status==='FAILED'){
          email.append(el('small',job.last_error||'Delivery failed'));
-         button(email,'Retry email',async()=>{
-           if(!confirm('Retry this confirmation email?'))return;
+         if(c.pathway_id||!mlOverdue(c))button(email,'Retry email',async()=>{
+           if(!confirm('Retry this email?'))return;
            await allotmentApi('allotments/email/retry',{emailId:job.id});await route();
          });
        }else if(job?.status==='UNCERTAIN'){
@@ -353,7 +397,7 @@ function mlOverview(d){
      })
    );
 
-   const headers=['Select','Participant','Pathway','Deadline (IST)','Source','Confirmation email','Actions'];
+   const headers=['Select','Participant','Pathway','Deadline (IST)','Source','Reminder / confirmation email','Actions'];
    target.querySelectorAll('tbody tr').forEach(tr=>[...tr.cells].forEach((td,i)=>{td.dataset.label=headers[i];}));
    count.textContent=matches.length+' participants · Page '+(page+1)+' of '+pages;
    prev.disabled=page===0;

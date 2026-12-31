@@ -18,6 +18,7 @@ export interface WocEmailJob {
     pathwayName: string | null;
     selectionSource: string | null;
     attempt: number;
+    reminderDeadline?: string | null;
 }
 
 function escapeHtml(value: string) {
@@ -82,21 +83,24 @@ export function renderWocEmail(job: WocEmailJob, origin: string) {
             break;
 
 
-        case 'ML_REMINDER':
-
-            subject='Reminder: Final 24 Hours to Choose Your ML Pathway | WoC 9.0';
-            heading='Your pathway awaits.';
-
+        case 'ML_REMINDER': {
+            subject='Final Reminder: ML Subtrack Selection | WoC 9.0';
+            heading='Final reminder: choose your subtrack.';
+            if(!job.reminderDeadline || !Number.isFinite(Date.parse(job.reminderDeadline))) {
+                throw new Error('Missing final selection deadline');
+            }
+            const deadline = new Intl.DateTimeFormat('en-IN',{
+                timeZone:'Asia/Kolkata',day:'numeric',month:'long',year:'numeric',
+                hour:'numeric',minute:'2-digit',hour12:true
+            }).format(new Date(job.reminderDeadline)) + ' IST';
             paragraphs=[
-                'We noticed that you have not confirmed your Machine Learning pathway yet.',
-                'You now have a final 24-hour selection window.',
-                'Both pathways remain equally available, and your choice depends entirely on your interests.',
-                'If you do not confirm your selection within this final window, you will automatically be allotted Track A — Machine Learning Foundations.'
+                'Your ML subtrack selection is still pending.',
+                `Please confirm your preferred subtrack by ${deadline}.`,
+                'If you do not select a subtrack before the deadline, you will be allotted Track A — Machine Learning Foundations by default.'
             ];
-
-            options=true;
-            action='Confirm your pathway';
+            action='Confirm your subtrack';
             break;
+        }
 
 
         case 'ML_DEFAULT_ASSIGNED':
@@ -178,7 +182,7 @@ export function renderWocEmail(job: WocEmailJob, origin: string) {
         `${action}: ${url}`,
         ...(communityUrl ? [`MANDATORY ACTION REQUIRED: Joining your allotted ${groupLabel}'s WhatsApp group is compulsory. Please join immediately: ${communityUrl}`] : []),
         '',
-        'For any queries, contact:\nDhanya Mankad - +91 6355875545',
+        ...(job.kind === 'ML_REMINDER' ? [] : ['For any queries, contact:\nDhanya Mankad - +91 6355875545']),
         'Happy coding!',
         'Team MSTC',
         'Winter of Code 9.0'
@@ -241,7 +245,7 @@ ${communityUrl ? `
 </td></tr></table>
 <p style="font-size:13px;color:#b9cfc3;margin:12px 0 0;">If the button does not open, visit <a href="${escapeHtml(communityUrl)}" style="color:#e3bd78;overflow-wrap:anywhere;">${escapeHtml(communityUrl)}</a>.</p>
 </div>` : ''}
-<p style="margin:26px 0 12px;color:#fff8ea;"><strong>For any queries, contact:</strong><br>Dhanya Mankad &ndash; <a href="tel:+916355875545" style="color:#e3bd78;">+91 6355875545</a></p>
+${job.kind === 'ML_REMINDER' ? '' : `<p style="margin:26px 0 12px;color:#fff8ea;"><strong>For any queries, contact:</strong><br>Dhanya Mankad &ndash; <a href="tel:+916355875545" style="color:#e3bd78;">+91 6355875545</a></p>`}
 <p style="margin-top:26px;">Happy coding!<br><strong style="color:#e3bd78;">Team MSTC</strong></p>
 </td></tr>
 <tr><td style="padding:22px 26px;border-top:1px solid #cfac7066;color:#b9cfc3;font-size:12px;">
