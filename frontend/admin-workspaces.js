@@ -277,7 +277,7 @@ function mlOverview(d){
    const deadline=dateValue(reminderDate.value+'T23:59');
    if(!deadline||Date.parse(deadline)<=Date.now())throw Error('Choose a future deadline.');
    const label=fmt(deadline)+' IST';
-   if(!confirm('Queue final reminders for '+rows.length+' pending student(s)?\\n\\nDeadline: '+label+'\\n\\nThe email states that students who do not select a subtrack by this deadline will be allotted Track A. No contact line is included. This action does not allot a track.'))return;
+   if(!confirm('Queue final reminders for '+rows.length+' pending student(s)?\n\nDeadline: '+label+'\n\nThe email states that students who do not select a subtrack by this deadline will be allotted Track A. No contact line is included. This action does not allot a track.'))return;
    const result=await pathApi('/queue-reminders',{cycleIds:rows.map(c=>c.id),deadline});
    alert(result.queued+' reminder(s) queued; '+result.skipped+' skipped (already queued or no longer pending).');
    await route();
