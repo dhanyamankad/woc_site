@@ -109,14 +109,11 @@ export async function getMLScope(
 
   const initialSentAt = current.initial_email_sent_at;
 
-  const deadline = initialSentAt
+  const deadline = current.final_selection_deadline ?? (initialSentAt
       ? new Date(Date.parse(initialSentAt) + DAY_MS).toISOString()
-      : null;
+      : null);
 
-  const expired = Boolean(
-    initialSentAt &&
-    Date.now() >= Date.parse(initialSentAt) + DAY_MS
-  );
+  const expired = Boolean(deadline && Date.now() >= Date.parse(deadline));
 
   return {
     cycle: current,
